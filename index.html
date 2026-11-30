@@ -3,357 +3,444 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F6F3EC">
-<title>Mis cobros</title>
+<meta name="theme-color" content="#ECEFEA">
+<meta name="robots" content="noindex, nofollow">
+<title>Cobros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#F6F3EC;--ink:#1E2622;--mute:#6B736E;--line:#DDD8CC;--card:#FFFDF8;--green:#1F6B57;--red:#B4442C}
+:root{
+  --bg:#ECEFEA; --surface:#FBFCFA; --ink:#15211D; --muted:#5E6B65; --line:#D3DAD4;
+  --accent:#0F5A4B; --accent-hover:#0B4a3e; --owe:#A93B2A; --ok:#1F7A4D; --focus:#2F6FD6;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --radius:12px;
+}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:720px;margin:0 auto;padding:16px 16px 100px}
-h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:600;margin:0}
-header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
-.total{font-family:Georgia,serif;font-size:2.1rem;color:var(--red);font-weight:700}
-.total small{display:block;font:500 .85rem system-ui,sans-serif;color:var(--mute)}
-.tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
-.tab{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:999px;font:inherit;color:var(--ink);white-space:nowrap;cursor:pointer}
-.tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-input,select,textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);margin:4px 0 10px}
-textarea{min-height:90px;resize:vertical}
-label{font-size:.9rem;color:var(--mute)}
-.btn{font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;background:var(--green);color:#fff;font-weight:600;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
-.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
-.btn.danger{background:var(--card);color:var(--red);border:1px solid var(--line)}
-.btn.wa{background:#25D366;color:#073}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:#BFD9CF}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* Layout */
+.app{max-width:1200px;margin:0 auto;padding:18px 16px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.brand{font-size:1.05rem;font-weight:700;letter-spacing:-.01em;margin:0}
+.actions{display:flex;gap:8px}
+.totals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:16px}
+.totals div{background:var(--surface);padding:14px 14px}
+.totals b{display:block;font-size:1.35rem;font-weight:600;letter-spacing:-.02em}
+.totals span{font-size:.8rem;color:var(--muted)}
+.totals .owe b{color:var(--owe)}
+.layout{display:grid;gap:18px}
+@media(min-width:900px){
+  .layout{grid-template-columns:minmax(300px,380px) 1fr;align-items:start}
+  .panel{position:sticky;top:18px}
+}
+.panel{display:none}
+@media(min-width:900px){.panel{display:block;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;min-height:420px}}
+
+/* Controles */
+.seg{display:flex;gap:4px;background:#DDE3DD;padding:4px;border-radius:10px;margin-bottom:10px;overflow-x:auto}
+.seg button{flex:1;border:0;background:transparent;padding:7px 8px;border-radius:7px;font:inherit;font-size:.88rem;color:var(--muted);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(21,33,29,.12)}
+.search{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);margin-bottom:12px}
+.btn{font:inherit;font-weight:600;border:1px solid transparent;border-radius:10px;padding:10px 15px;min-height:42px;cursor:pointer;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;transition:transform .12s var(--ease-out),background .15s}
+.btn:hover{background:var(--accent-hover)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{background:#F1F4F0}
+.btn.danger{background:var(--surface);color:var(--owe);border-color:var(--line)}
+.btn.wa{background:#1E8C4E}
+.btn.wa:hover{background:#17733F}
+.btn.sm{min-height:34px;padding:6px 10px;font-size:.85rem}
+.btn.link{background:none;border:0;color:var(--muted);padding:4px;min-height:auto;font-weight:500;text-decoration:underline;text-underline-offset:3px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}
-.card .name{font-weight:600}
-.card .meta,.meta{font-size:.85rem;color:var(--mute)}
-.saldo{font-family:Georgia,serif;font-weight:700;text-align:right;white-space:nowrap}
-.debe{color:var(--red)}.ok{color:var(--green)}
-.item{border-top:1px dashed var(--line);padding:10px 0;display:flex;justify-content:space-between;gap:8px;align-items:center}
-.pagos{font-size:.85rem;color:var(--green);margin-top:2px}
-.empty{text-align:center;color:var(--mute);padding:30px 10px}
-.fab{position:fixed;right:16px;bottom:16px;padding:14px 20px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
-.ajustesBtn{position:fixed;left:16px;bottom:16px;border-radius:999px}
-#modal{position:fixed;inset:0;background:rgba(20,25,22,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
-#modal .box{background:var(--paper);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px}
-@media(min-width:700px){#modal{align-items:center}#modal .box{border-radius:18px}}
-.pill{display:inline-block;font-size:.8rem;padding:2px 8px;border-radius:999px;background:var(--line);margin-top:4px}
-.msg{white-space:pre-wrap}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;display:none;z-index:10;max-width:90%}
-#auth{max-width:380px;margin:40px auto;display:none}
-#app{display:none}
+label{display:block;font-size:.85rem;color:var(--muted);margin-top:10px}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);margin-top:4px}
+textarea{min-height:100px;resize:vertical;line-height:1.5}
+
+/* Lista de clientes */
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.item-c{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 14px;background:none;border:0;border-top:1px solid var(--line);font:inherit;color:inherit;text-align:left;cursor:pointer;transition:background .12s}
+.item-c:first-child{border-top:0}
+.item-c:hover{background:#F3F6F2}
+.item-c[aria-current="true"]{background:#E4EEE9}
+.item-c .n{font-weight:600}
+.item-c .m{font-size:.82rem;color:var(--muted)}
+.item-c .m.late{color:var(--owe)}
+.amt{font-weight:600;white-space:nowrap;text-align:right}
+.amt.owe{color:var(--owe)}
+.amt.ok{color:var(--ok);font-weight:500}
+.empty{padding:34px 16px;text-align:center;color:var(--muted)}
+
+/* Detalle */
+.dh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.dh h2{font-size:1.25rem;margin:0;letter-spacing:-.01em}
+.bal{font-size:2.2rem;font-weight:600;letter-spacing:-.03em;margin:12px 0 4px}
+.bal.owe{color:var(--owe)}.bal.ok{color:var(--ok)}
+.tag{display:inline-block;font-size:.8rem;color:var(--muted);background:#E6EBE6;border-radius:6px;padding:2px 8px;margin-right:4px}
+.debt{border-top:1px solid var(--line);padding:12px 0;display:flex;justify-content:space-between;gap:10px}
+.debt:first-child{border-top:0}
+.debt .c{font-weight:600}
+.debt .m{font-size:.82rem;color:var(--muted)}
+.debt .p{font-size:.82rem;color:var(--ok);margin-top:3px}
+.debt .p a{color:var(--muted);margin-left:6px}
+.debt .side{text-align:right;flex-shrink:0}
+
+/* Modal */
+#modal{position:fixed;inset:0;background:rgba(21,33,29,.4);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#modal .box{background:var(--bg);width:100%;max-width:540px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));animation:sheet .26s var(--ease-out)}
+@keyframes sheet{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media(min-width:700px){#modal{align-items:center}#modal .box{border-radius:16px;animation-name:pop}}
+@keyframes pop{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
+#modal h2{font-size:1.2rem;margin:0 0 4px;letter-spacing:-.01em}
+.hint{font-size:.85rem;color:var(--muted);margin:0 0 6px}
+.msg{white-space:pre-wrap;min-height:200px;font-size:.93rem}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:var(--ink);color:#F1F4F0;padding:10px 16px;border-radius:10px;display:none;z-index:30;max-width:90%;font-size:.92rem}
 </style>
 </head>
 <body>
+<div class="app">
+  <div class="top">
+    <h1 class="brand">Cobros</h1>
+    <div class="actions">
+      <button class="btn ghost sm" onclick="ajustes()">Ajustes</button>
+      <button class="btn sm" onclick="nuevoCliente()">+ Cliente</button>
+    </div>
+  </div>
 
-<!-- PANTALLA DE INICIO DE SESIÓN -->
-<div class="wrap" id="auth">
-  <h1>Mis cobros</h1>
-  <p class="meta">Entra con tu correo y contraseña para ver tus cuentas desde cualquier dispositivo.</p>
-  <label>Correo</label><input id="em" type="email" autocomplete="email">
-  <label>Contraseña (mínimo 6 caracteres)</label><input id="pw" type="password" autocomplete="current-password">
-  <div class="row">
-    <button class="btn" onclick="login()">Entrar</button>
-    <button class="btn alt" onclick="registro()">Crear cuenta</button>
+  <div class="totals">
+    <div class="owe"><b class="num" id="t-cobrar">$0.00</b><span>Por cobrar</span></div>
+    <div><b class="num" id="t-mes">$0.00</b><span>Cobrado este mes</span></div>
+    <div><b class="num" id="t-deben">0</b><span>Clientes que deben</span></div>
+  </div>
+
+  <div class="layout">
+    <section>
+      <div class="seg" id="seg" role="group" aria-label="Filtrar clientes"></div>
+      <input class="search" id="q" type="search" placeholder="Buscar cliente" oninput="renderLista()" aria-label="Buscar cliente">
+      <div class="list" id="lista"></div>
+    </section>
+    <aside class="panel" id="panel"></aside>
   </div>
 </div>
 
-<!-- APLICACIÓN -->
-<div id="app">
-  <div class="wrap">
-    <header>
-      <div>
-        <h1>Mis cobros</h1>
-        <div class="meta" id="sub"></div>
-      </div>
-      <div class="total" id="total"></div>
-    </header>
-    <div class="tabs" id="tabs"></div>
-    <input id="q" placeholder="Buscar cliente..." oninput="render()">
-    <div id="lista"></div>
-  </div>
-  <button class="btn fab" onclick="nuevoCliente()">+ Cliente</button>
-  <button class="btn alt ajustesBtn" onclick="ajustes()">⚙️ Ajustes</button>
-</div>
-
-<div class="toast" id="toast"></div>
 <div id="modal" onclick="if(event.target===this)cerrar()"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-// ====== CONFIGURACIÓN: pega aquí tus datos de Supabase ======
+// ===== CONFIGURACIÓN DE SUPABASE (ya está lista; no cambiar salvo que cambies de proyecto) =====
 const SUPABASE_URL = 'https://msvjjgfzsfnuarutnnkf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_4iJXdaXXvKIKEnmG-T_tag_WHSS3B5l';
-// ============================================================
+// =============================================================================================
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = s => document.querySelector(s);
 const KEY = 'cobros_respaldo';
-const CATS = {todos:'Todos', tareas:'📚 Tareas', limpieza:'🧴 Limpieza', copias:'🖨️ Copias'};
-const CAT_NOMBRE = {tareas:'Tareas dirigidas', limpieza:'Productos de limpieza', copias:'Copias / impresiones / láminas'};
-let filtro = 'todos', USER = null, LISTO = false, T = null;
+const FILTROS = [['todos','Todos'],['tareas','Tareas'],['limpieza','Limpieza'],['copias','Copias']];
+const CAT = {tareas:'Tareas dirigidas', limpieza:'Productos de limpieza', copias:'Copias e impresiones'};
+let filtro='todos', selId=null, USER=null, LISTO=false, T=null;
 let DB = vacio();
 
 function vacio(){ return {clientes:[], ajustes:{nombre:'', pago:'Yape / Plin: 9XX XXX XXX\nTitular: TU NOMBRE'}}; }
 const uid = () => Math.random().toString(36).slice(2,9);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const S = n => 'S/ ' + (Number(n)||0).toFixed(2);
+const $$ = n => '$' + (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pagado = d => d.pagos.reduce((a,p)=>a+p.monto,0);
 const saldoDeuda = d => Math.max(0, d.monto - pagado(d));
 const saldo = c => c.deudas.reduce((a,d)=>a+saldoDeuda(d),0);
 const hoy = () => new Date().toISOString().slice(0,10);
-const fechaBonita = f => { if(!f) return ''; const [y,m,d]=f.split('-'); return `${d}/${m}/${y}`; };
+const fechaCorta = f => { if(!f) return ''; const [y,m,d]=f.split('-'); return `${d}/${m}/${y}`; };
+const diasDesde = f => Math.floor((Date.now() - new Date(f+'T00:00:00'))/86400000);
 const buscar = id => DB.clientes.find(c=>c.id===id);
+const desktop = () => matchMedia('(min-width:900px)').matches;
+const pendienteMasViejo = c => { const p = c.deudas.filter(d=>saldoDeuda(d)>0).map(d=>d.fecha).sort()[0]; return p ? diasDesde(p) : 0; };
 
-function toast(t){ const el=$('#toast'); el.textContent=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',2800); }
+function toast(t){ const el=$('#toast'); el.textContent=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',2600); }
 
-// ====== CUENTA ======
+// ===== CUENTA =====
 async function iniciar(){
   const {data:{session}} = await sb.auth.getSession();
-  if(session) await entrar(session.user); else $('#auth').style.display='block';
+  if(session) return entrar(session.user);
+  mostrarLogin();
+}
+function mostrarLogin(){
+  document.querySelector('.app').style.display='none';
+  abrirModal(`<h2>Entrar</h2><p class="hint">Usa tu correo y contraseña para ver tus cobros.</p>
+    <label>Correo</label><input id="em" type="email" autocomplete="email">
+    <label>Contraseña</label><input id="pw" type="password" autocomplete="current-password">
+    <div class="row" style="margin-top:16px"><button class="btn" onclick="login()">Entrar</button></div>`, true);
 }
 async function entrar(user){
   USER = user;
   const {data, error} = await sb.from('cobros').select('data').eq('user_id', user.id).maybeSingle();
-  if(error){ toast('No se pudieron cargar tus datos: '+error.message); $('#auth').style.display='block'; return; }
+  if(error){ toast('No se pudieron cargar tus datos: '+error.message); return mostrarLogin(); }
   DB = data ? data.data : vacio();
-  if(!DB.ajustes) DB.ajustes = vacio().ajustes;
+  DB.ajustes = Object.assign(vacio().ajustes, DB.ajustes||{});
   if(!Array.isArray(DB.clientes)) DB.clientes = [];
   LISTO = true;
-  $('#auth').style.display='none'; $('#app').style.display='block';
-  render();
+  cerrar();
+  document.querySelector('.app').style.display='block';
+  renderTodo();
 }
 async function login(){
   const email=$('#em').value.trim(), password=$('#pw').value;
   if(!email||!password) return toast('Escribe correo y contraseña');
   const {data, error} = await sb.auth.signInWithPassword({email, password});
   if(error) return toast('Correo o contraseña incorrectos');
-  await entrar(data.user);
-}
-async function registro(){
-  const email=$('#em').value.trim(), password=$('#pw').value;
-  if(!email||password.length<6) return toast('Correo válido y contraseña de 6 caracteres o más');
-  const {data, error} = await sb.auth.signUp({email, password});
-  if(error) return toast(error.message);
-  if(data.session) await entrar(data.user); else toast('Revisa tu correo para confirmar la cuenta');
+  entrar(data.user);
 }
 async function salir(){ await sb.auth.signOut(); location.reload(); }
 
-// ====== GUARDADO EN LA NUBE ======
+// ===== GUARDADO =====
 function guardar(){
   if(!LISTO) return;
   try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){}
   clearTimeout(T);
   T = setTimeout(async ()=>{
     const {error} = await sb.from('cobros').upsert({user_id:USER.id, data:DB, updated_at:new Date().toISOString()});
-    if(error) toast('⚠ No se guardó en la nube. Revisa tu conexión.');
-  }, 500);
+    if(error) toast('No se guardó en la nube. Revisa tu conexión.');
+  }, 400);
 }
+function cambio(){ guardar(); renderTodo(); }
 
-// ====== PANTALLA PRINCIPAL ======
-function render(){
+// ===== PANTALLA PRINCIPAL =====
+function renderTodo(){ renderTotales(); renderSeg(); renderLista(); renderPanel(); }
+
+function renderTotales(){
   const cobrar = DB.clientes.reduce((a,c)=>a+saldo(c),0);
-  $('#total').innerHTML = S(cobrar) + '<small>por cobrar</small>';
-  const nDeud = DB.clientes.filter(c=>saldo(c)>0).length;
-  $('#sub').textContent = `${DB.clientes.length} clientes · ${nDeud} deben`;
-  $('#tabs').innerHTML = Object.entries(CATS).map(([k,v]) =>
-    `<button class="tab ${filtro===k?'on':''}" onclick="filtro='${k}';render()">${v}</button>`).join('');
-
+  const mes = hoy().slice(0,7);
+  const cobradoMes = DB.clientes.reduce((a,c)=>a+c.deudas.reduce((b,d)=>b+d.pagos.filter(p=>p.fecha.startsWith(mes)).reduce((x,p)=>x+p.monto,0),0),0);
+  $('#t-cobrar').textContent = $$(cobrar);
+  $('#t-mes').textContent = $$(cobradoMes);
+  $('#t-deben').textContent = DB.clientes.filter(c=>saldo(c)>0).length;
+}
+function renderSeg(){
+  $('#seg').innerHTML = FILTROS.map(([k,v])=>`<button aria-pressed="${filtro===k}" onclick="filtro='${k}';renderSeg();renderLista()">${v}</button>`).join('');
+}
+function listaFiltrada(){
   const q = $('#q').value.trim().toLowerCase();
-  const lista = DB.clientes
-    .filter(c => (filtro==='todos' || c.cat===filtro) && c.nombre.toLowerCase().includes(q))
+  return DB.clientes
+    .filter(c=>(filtro==='todos'||c.cat===filtro) && c.nombre.toLowerCase().includes(q))
     .sort((a,b)=> saldo(b)-saldo(a) || a.nombre.localeCompare(b.nombre));
-
-  if(!DB.clientes.length){ $('#lista').innerHTML = `<div class="empty">Aún no tienes clientes.<br>Toca <b>+ Cliente</b> para empezar.</div>`; return; }
-  if(!lista.length){ $('#lista').innerHTML = `<div class="empty">No hay clientes en esta vista.</div>`; return; }
-
-  $('#lista').innerHTML = lista.map(c => {
-    const s = saldo(c);
-    return `<div class="card" onclick="verCliente('${c.id}')">
-      <div>
-        <div class="name">${esc(c.nombre)}</div>
-        <div class="meta">${CAT_NOMBRE[c.cat]||''}${c.deudas.length?' · '+c.deudas.length+' cuenta(s)':''}</div>
-      </div>
-      <div class="saldo ${s>0?'debe':'ok'}">${s>0?S(s):'✔ Al día'}</div>
-    </div>`;
+}
+function renderLista(){
+  if(!DB.clientes.length){ $('#lista').innerHTML = `<div class="empty">Todavía no tienes clientes.<br>Toca <b>+ Cliente</b> para empezar.</div>`; return; }
+  const l = listaFiltrada();
+  if(!l.length){ $('#lista').innerHTML = `<div class="empty">Nadie en esta vista.</div>`; return; }
+  $('#lista').innerHTML = l.map(c=>{
+    const s=saldo(c), dias=s>0?pendienteMasViejo(c):0;
+    const meta = [CAT[c.cat]||'', s>0 && dias>7 ? `<span class="m late">debe hace ${dias} días</span>` : ''].filter(Boolean).join(' · ');
+    return `<button class="item-c" aria-current="${selId===c.id}" onclick="mostrarDetalle('${c.id}')">
+      <span><span class="n">${esc(c.nombre)}</span><br><span class="m">${meta||CAT[c.cat]||''}</span></span>
+      <span class="amt num ${s>0?'owe':'ok'}">${s>0?$$(s):'Al día'}</span>
+    </button>`;
   }).join('');
 }
 
-// ====== VENTANAS ======
-function cerrar(){ $('#modal').style.display='none'; }
-function abrir(html){ $('#modal').innerHTML = `<div class="box">${html}</div>`; $('#modal').style.display='flex'; }
+// ===== DETALLE =====
+function renderPanel(){
+  if(!desktop()) return;
+  const c = selId && buscar(selId);
+  $('#panel').innerHTML = c ? detalleHTML(c) : `<div class="empty" style="padding:70px 10px">Selecciona un cliente para ver sus cuentas.</div>`;
+}
+function mostrarDetalle(id){
+  selId = id; renderLista();
+  if(desktop()){ renderPanel(); return; }
+  abrirModal(detalleHTML(buscar(id)), false, 'detalle');
+}
+function refrescarDetalle(){
+  if(!selId || !buscar(selId)) { selId=null; cerrar(); renderTodo(); return; }
+  renderTodo();
+  if(!desktop() && $('#modal').dataset.ver==='detalle') abrirModal(detalleHTML(buscar(selId)), false, 'detalle');
+}
+function detalleHTML(c){
+  const s = saldo(c);
+  const deudas = c.deudas.length ? c.deudas.slice().reverse().map(d=>{
+    const pend = saldoDeuda(d);
+    const abonos = d.pagos.map(p=>`<div class="p">Pagó ${$$(p.monto)} · ${fechaCorta(p.fecha)} <a href="#" onclick="quitarPago('${c.id}','${d.id}','${p.id}');return false">quitar</a></div>`).join('');
+    return `<div class="debt">
+      <div style="min-width:0">
+        <div class="c">${esc(d.concepto)}</div>
+        <div class="m">${fechaCorta(d.fecha)} · total ${$$(d.monto)}</div>${abonos}
+      </div>
+      <div class="side">
+        <div class="amt num ${pend>0?'owe':'ok'}">${pend>0?$$(pend):'Pagado'}</div>
+        <div class="row" style="justify-content:flex-end;margin-top:6px">
+          ${pend>0?`<button class="btn ghost sm" onclick="abono('${c.id}','${d.id}')">Abono</button>`:''}
+          <button class="btn danger sm" onclick="borrarDeuda('${c.id}','${d.id}')" aria-label="Eliminar cuenta">Eliminar</button>
+        </div>
+      </div></div>`;
+  }).join('') : `<div class="empty" style="padding:18px 0">Sin cuentas registradas.</div>`;
+
+  return `<div class="dh">
+      <div><h2>${esc(c.nombre)}</h2><div style="margin-top:4px">${CAT[c.cat]?`<span class="tag">${CAT[c.cat]}</span>`:''}${c.tel?`<span class="tag num">${esc(c.tel)}</span>`:''}</div></div>
+      <button class="btn ghost sm" onclick="editarCliente('${c.id}')">Editar</button>
+    </div>
+    <div class="bal num ${s>0?'owe':'ok'}">${s>0?$$(s):'Al día'}</div>
+    <div class="row" style="margin:14px 0 18px">
+      <button class="btn" onclick="nuevaDeuda('${c.id}')">+ Nueva cuenta</button>
+      ${s>0?`<button class="btn wa" onclick="recordatorio('${c.id}')">Enviar recordatorio</button>`:''}
+    </div>
+    <div>${deudas}</div>`;
+}
+
+// ===== VENTANAS =====
+function abrirModal(html, sinCerrar=false, ver=''){
+  const m=$('#modal'); m.dataset.ver=ver;
+  m.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`;
+  m.style.display='flex';
+}
+function cerrar(){ $('#modal').style.display='none'; $('#modal').dataset.ver=''; }
 
 function nuevoCliente(){
-  abrir(`<h2>Nuevo cliente</h2>
-    <label>Nombre</label><input id="n" placeholder="Ej: María Quispe">
-    <label>Celular (para WhatsApp, opcional)</label><input id="t" type="tel" placeholder="9XXXXXXXX">
-    <label>Tipo de cliente</label>
-    <select id="c">${Object.entries(CAT_NOMBRE).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
-    <div class="row"><button class="btn" onclick="guardarCliente()">Guardar</button><button class="btn alt" onclick="cerrar()">Cancelar</button></div>`);
-  setTimeout(()=>$('#n').focus(),50);
+  abrirModal(`<h2>Nuevo cliente</h2>
+    <label>Nombre</label><input id="n" placeholder="Ej: María Quispe" autofocus>
+    <label>Celular (opcional, para WhatsApp)</label><input id="t" type="tel" placeholder="9XXXXXXXX">
+    <label>Tipo de trabajo</label>
+    <select id="c">${Object.entries(CAT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+    <div class="row" style="margin-top:18px"><button class="btn" onclick="guardarCliente()">Guardar</button><button class="btn ghost" onclick="cerrar()">Cancelar</button></div>`);
+  setTimeout(()=>$('#n')?.focus(),60);
 }
 function guardarCliente(id){
-  const nombre = $('#n').value.trim();
+  const nombre=$('#n').value.trim();
   if(!nombre) return toast('Escribe el nombre del cliente');
   if(id){ const c=buscar(id); c.nombre=nombre; c.tel=$('#t').value.trim(); c.cat=$('#c').value; }
-  else DB.clientes.push({id:uid(), nombre, tel:$('#t').value.trim(), cat:$('#c').value, deudas:[]});
-  guardar(); cerrar(); render();
-  if(id) verCliente(id);
+  else { const nuevo={id:uid(), nombre, tel:$('#t').value.trim(), cat:$('#c').value, deudas:[]}; DB.clientes.push(nuevo); selId=nuevo.id; }
+  cerrar(); cambio();
+  if(selId) mostrarDetalle(selId);
 }
 function editarCliente(id){
-  const c = buscar(id);
-  abrir(`<h2>Editar cliente</h2>
+  const c=buscar(id);
+  abrirModal(`<h2>Editar cliente</h2>
     <label>Nombre</label><input id="n" value="${esc(c.nombre)}">
     <label>Celular</label><input id="t" type="tel" value="${esc(c.tel||'')}">
-    <label>Tipo de cliente</label>
-    <select id="c">${Object.entries(CAT_NOMBRE).map(([k,v])=>`<option value="${k}" ${c.cat===k?'selected':''}>${v}</option>`).join('')}</select>
-    <div class="row"><button class="btn" onclick="guardarCliente('${id}')">Guardar</button>
-    <button class="btn danger" onclick="borrarCliente('${id}')">Eliminar cliente</button></div>`);
+    <label>Tipo de trabajo</label>
+    <select id="c">${Object.entries(CAT).map(([k,v])=>`<option value="${k}" ${c.cat===k?'selected':''}>${v}</option>`).join('')}</select>
+    <div class="row" style="margin-top:18px;justify-content:space-between">
+      <div class="row"><button class="btn" onclick="guardarCliente('${id}')">Guardar</button><button class="btn ghost" onclick="cerrar()">Cancelar</button></div>
+      <button class="btn danger" onclick="borrarCliente('${id}')">Eliminar cliente</button>
+    </div>`);
 }
 function borrarCliente(id){
   if(!confirm('¿Eliminar este cliente y todas sus cuentas?')) return;
-  DB.clientes = DB.clientes.filter(c=>c.id!==id); guardar(); cerrar(); render();
-}
-
-function verCliente(id){
-  const c = buscar(id); if(!c) return;
-  const s = saldo(c);
-  const deudasHTML = c.deudas.length ? c.deudas.slice().reverse().map(d => {
-    const pend = saldoDeuda(d);
-    const pagos = d.pagos.map(p=>`<div class="pagos">✔ Abono ${S(p.monto)} · ${fechaBonita(p.fecha)} <a href="#" onclick="borrarPago('${c.id}','${d.id}','${p.id}');return false" style="color:var(--mute)">quitar</a></div>`).join('');
-    return `<div class="item">
-      <div style="flex:1">
-        <div><b>${esc(d.concepto)}</b></div>
-        <div class="meta">${fechaBonita(d.fecha)} · total ${S(d.monto)}</div>
-        ${pagos}
-      </div>
-      <div style="text-align:right">
-        <div class="saldo ${pend>0?'debe':'ok'}">${pend>0?S(pend):'Pagado'}</div>
-        <div class="row" style="justify-content:flex-end;margin-top:6px">
-          ${pend>0?`<button class="btn alt" style="padding:6px 10px;min-height:34px" onclick="abono('${c.id}','${d.id}')">+ Abono</button>`:''}
-          <button class="btn danger" style="padding:6px 10px;min-height:34px" onclick="borrarDeuda('${c.id}','${d.id}')">🗑</button>
-        </div>
-      </div></div>`;
-  }).join('') : `<div class="empty" style="padding:14px">Sin cuentas registradas.</div>`;
-
-  abrir(`<div class="row" style="justify-content:space-between;align-items:flex-start">
-      <div><h2>${esc(c.nombre)}</h2><span class="pill">${CAT_NOMBRE[c.cat]||''}</span>${c.tel?` <span class="pill">📱 ${esc(c.tel)}</span>`:''}</div>
-      <button class="btn alt" style="padding:6px 10px;min-height:34px" onclick="editarCliente('${c.id}')">✏️ Editar</button>
-    </div>
-    <div class="total" style="margin:14px 0 6px;color:${s>0?'var(--red)':'var(--green)'}">${s>0?S(s):'✔ Está al día'}</div>
-    <div class="row" style="margin-bottom:12px">
-      <button class="btn" onclick="nuevaDeuda('${c.id}')">+ Nueva cuenta</button>
-      ${s>0?`<button class="btn wa" onclick="recordatorio('${c.id}')">💬 Recordatorio</button>`:''}
-    </div>
-    ${deudasHTML}
-    <div class="row" style="margin-top:14px"><button class="btn alt" onclick="cerrar();render()">Cerrar</button></div>`);
+  DB.clientes = DB.clientes.filter(c=>c.id!==id);
+  if(selId===id) selId=null;
+  cerrar(); cambio();
 }
 
 function nuevaDeuda(id){
-  abrir(`<h2>Nueva cuenta</h2>
-    <label>¿Qué fue? (producto o servicio)</label>
-    <input id="con" list="sugs" placeholder="Ej: Clase de matemática, 3 láminas, jabón">
+  abrirModal(`<h2>Nueva cuenta</h2>
+    <label>¿Qué fue?</label>
+    <input id="con" list="sugs" placeholder="Ej: Clase de matemática, 3 láminas" autofocus>
     <datalist id="sugs"><option>Clase de tareas dirigidas</option><option>Productos de limpieza</option><option>Copias</option><option>Impresiones</option><option>Láminas</option><option>Hojas bond</option><option>Cartulinas</option><option>Hojas de examen</option></datalist>
-    <div class="row"><div style="flex:1"><label>Monto (S/)</label><input id="mon" type="number" step="0.10" min="0" inputmode="decimal"></div>
-    <div style="flex:1"><label>Fecha</label><input id="fec" type="date" value="${hoy()}"></div></div>
-    <div class="row"><button class="btn" onclick="guardarDeuda('${id}')">Guardar</button><button class="btn alt" onclick="verCliente('${id}')">Volver</button></div>`);
+    <div class="row" style="flex-wrap:nowrap">
+      <div style="flex:1"><label>Monto ($)</label><input id="mon" type="number" step="0.01" min="0" inputmode="decimal"></div>
+      <div style="flex:1"><label>Fecha</label><input id="fec" type="date" value="${hoy()}"></div>
+    </div>
+    <div class="row" style="margin-top:18px"><button class="btn" onclick="guardarDeuda('${id}')">Guardar</button><button class="btn ghost" onclick="volver('${id}')">Volver</button></div>`);
 }
 function guardarDeuda(id){
   const concepto=$('#con').value.trim(), monto=parseFloat($('#mon').value);
   if(!concepto) return toast('Escribe qué fue');
   if(!(monto>0)) return toast('Escribe un monto válido');
   buscar(id).deudas.push({id:uid(), concepto, monto, fecha:$('#fec').value||hoy(), pagos:[]});
-  guardar(); verCliente(id); render();
+  cambio(); mostrarDetalle(id);
 }
+function volver(id){ mostrarDetalle(id); }
 
-function abono(cid, did){
-  const d = buscar(cid).deudas.find(x=>x.id===did), pend = saldoDeuda(d);
-  abrir(`<h2>Registrar pago</h2>
-    <p class="meta">${esc(d.concepto)} · debe <b>${S(pend)}</b></p>
-    <label>Monto que pagó (S/)</label>
-    <input id="ab" type="number" step="0.10" min="0" value="${pend.toFixed(2)}" inputmode="decimal">
+function abono(cid,did){
+  const d=buscar(cid).deudas.find(x=>x.id===did), pend=saldoDeuda(d);
+  abrirModal(`<h2>Registrar pago</h2>
+    <p class="hint">${esc(d.concepto)} · debe ${$$(pend)}</p>
+    <label>Monto que pagó ($)</label>
+    <input id="ab" type="number" step="0.01" min="0" value="${pend.toFixed(2)}" inputmode="decimal" autofocus>
     <label>Fecha</label><input id="af" type="date" value="${hoy()}">
-    <div class="row"><button class="btn" onclick="guardarAbono('${cid}','${did}')">Guardar pago</button><button class="btn alt" onclick="verCliente('${cid}')">Volver</button></div>`);
+    <div class="row" style="margin-top:18px"><button class="btn" onclick="guardarAbono('${cid}','${did}')">Guardar pago</button><button class="btn ghost" onclick="volver('${cid}')">Volver</button></div>`);
 }
-function guardarAbono(cid, did){
-  const d = buscar(cid).deudas.find(x=>x.id===did), m = parseFloat($('#ab').value);
+function guardarAbono(cid,did){
+  const d=buscar(cid).deudas.find(x=>x.id===did), m=parseFloat($('#ab').value);
   if(!(m>0)) return toast('Monto no válido');
   d.pagos.push({id:uid(), monto:Math.min(m, saldoDeuda(d)), fecha:$('#af').value||hoy()});
-  guardar(); verCliente(cid); render(); toast('Pago registrado ✔');
+  cambio(); mostrarDetalle(cid); toast('Pago registrado');
 }
-function borrarPago(cid, did, pid){
-  const d = buscar(cid).deudas.find(x=>x.id===did);
-  d.pagos = d.pagos.filter(p=>p.id!==pid); guardar(); verCliente(cid); render();
+function quitarPago(cid,did,pid){
+  const d=buscar(cid).deudas.find(x=>x.id===did);
+  d.pagos=d.pagos.filter(p=>p.id!==pid); cambio(); mostrarDetalle(cid);
 }
-function borrarDeuda(cid, did){
+function borrarDeuda(cid,did){
   if(!confirm('¿Eliminar esta cuenta?')) return;
-  const c = buscar(cid); c.deudas = c.deudas.filter(d=>d.id!==did); guardar(); verCliente(cid); render();
+  const c=buscar(cid); c.deudas=c.deudas.filter(d=>d.id!==did); cambio(); mostrarDetalle(cid);
 }
 
-// ====== RECORDATORIO ======
+// ===== RECORDATORIO =====
 function textoRecordatorio(c){
-  const pend = c.deudas.filter(d=>saldoDeuda(d)>0);
-  const lista = pend.map(d=>`• ${d.concepto} (${fechaBonita(d.fecha)}): ${S(saldoDeuda(d))}`).join('\n');
+  const lista = c.deudas.filter(d=>saldoDeuda(d)>0).map(d=>`• ${d.concepto} (${fechaCorta(d.fecha)}): ${$$(saldoDeuda(d))}`).join('\n');
   const firma = DB.ajustes.nombre ? `\n\n${DB.ajustes.nombre}` : '';
-  return `Hola ${c.nombre} 👋, te escribo para recordarte tu saldo pendiente:\n\n${lista}\n\nTotal: ${S(saldo(c))}\n\nPuedes pagar por:\n${DB.ajustes.pago}\n\nAl pagar, envíame el comprobante por favor. ¡Gracias!${firma}`;
+  return `Hola ${c.nombre}, te escribo para recordarte tu saldo pendiente:\n\n${lista}\n\nTotal: ${$$(saldo(c))}\n\nPuedes pagar por:\n${DB.ajustes.pago}\n\nCuando pagues, envíame el comprobante por favor. ¡Gracias!${firma}`;
 }
 function recordatorio(id){
-  const c = buscar(id), txt = textoRecordatorio(c), tel = (c.tel||'').replace(/\D/g,'');
-  abrir(`<h2>Recordatorio</h2>
-    <label>Puedes editar el mensaje antes de enviarlo</label>
-    <textarea id="msg" style="min-height:220px">${esc(txt)}</textarea>
-    <div class="row">
-      ${tel?`<a class="btn wa" target="_blank" href="https://wa.me/${tel}?text=${encodeURIComponent(txt)}">Abrir WhatsApp</a>`:''}
-      <button class="btn" onclick="copiar()">Copiar</button>
-      <button class="btn alt" onclick="verCliente('${id}')">Volver</button>
+  const c=buscar(id), txt=textoRecordatorio(c), tel=(c.tel||'').replace(/\D/g,'');
+  abrirModal(`<h2>Recordatorio</h2>
+    <p class="hint">Puedes editar el mensaje antes de enviarlo.</p>
+    <textarea id="msg" class="msg">${esc(txt)}</textarea>
+    <div class="row" style="margin-top:14px">
+      ${tel?`<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(txt)}">Abrir WhatsApp</a>`:''}
+      <button class="btn" onclick="copiar()">Copiar mensaje</button>
+      <button class="btn ghost" onclick="volver('${id}')">Volver</button>
     </div>`);
 }
 function copiar(){
-  const t = $('#msg'); t.select();
-  const ok = () => toast('Mensaje copiado ✔');
+  const t=$('#msg'); t.select();
+  const ok=()=>toast('Mensaje copiado');
   if(navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok).catch(()=>{document.execCommand('copy');ok();});
   else { document.execCommand('copy'); ok(); }
 }
 
-// ====== AJUSTES Y COPIAS ======
+// ===== AJUSTES Y COPIAS =====
 function ajustes(){
-  const a = DB.ajustes;
-  abrir(`<h2>Ajustes</h2>
-    <label>Tu nombre o negocio (aparece al final del recordatorio)</label>
+  const a=DB.ajustes;
+  abrirModal(`<h2>Ajustes</h2>
+    <label>Tu nombre o negocio (va al final del recordatorio)</label>
     <input id="an" value="${esc(a.nombre)}">
-    <label>Datos de pago (Yape, Plin, cuenta bancaria, etc.)</label>
-    <textarea id="ap">${esc(a.pago)}</textarea>
-    <div class="row"><button class="btn" onclick="guardarAjustes()">Guardar ajustes</button></div>
-    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
-    <h2 style="font-size:1.1rem">Copia de seguridad</h2>
-    <p class="meta">Tus datos están guardados en la nube. Aun así, descarga una copia de vez en cuando y guárdala en tu Drive o correo.</p>
-    <div class="row"><button class="btn alt" onclick="exportar()">⬇ Descargar copia</button>
-    <label class="btn alt" style="display:inline-flex;align-items:center;cursor:pointer">⬆ Restaurar copia<input type="file" accept="application/json" onchange="importar(this)" style="display:none"></label></div>
-    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
-    <div class="row"><button class="btn danger" onclick="salir()">Cerrar sesión</button><button class="btn alt" onclick="cerrar()">Cerrar</button></div>`);
+    <label>Datos de pago (Yape, Plin, cuenta bancaria)</label>
+    <textarea id="ap" style="min-height:80px">${esc(a.pago)}</textarea>
+    <div class="row" style="margin-top:14px"><button class="btn" onclick="guardarAjustes()">Guardar</button><button class="btn ghost" onclick="cerrar()">Cancelar</button></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <h2 style="font-size:1rem">Copia de seguridad</h2>
+    <p class="hint">Tus datos están en la nube. Descarga una copia de vez en cuando por seguridad.</p>
+    <div class="row" style="margin-top:8px">
+      <button class="btn ghost" onclick="exportar()">Descargar copia</button>
+      <label class="btn ghost" style="margin:0;cursor:pointer">Restaurar copia<input type="file" accept="application/json" onchange="importar(this)" style="display:none"></label>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <button class="btn danger" onclick="salir()">Cerrar sesión</button>`);
 }
 function guardarAjustes(){
-  DB.ajustes.nombre = $('#an').value.trim(); DB.ajustes.pago = $('#ap').value;
-  guardar(); cerrar(); toast('Ajustes guardados ✔');
+  DB.ajustes.nombre=$('#an').value.trim(); DB.ajustes.pago=$('#ap').value;
+  cerrar(); guardar(); toast('Ajustes guardados');
 }
 function exportar(){
-  const blob = new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = 'copia_cobros_'+hoy()+'.json'; a.click();
+  const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='copia_cobros_'+hoy()+'.json'; a.click();
 }
 function importar(input){
-  const f = input.files[0]; if(!f) return;
-  const r = new FileReader();
-  r.onload = () => { try{
-      const d = JSON.parse(r.result);
-      if(!Array.isArray(d.clientes)) throw new Error();
-      if(!confirm('¿Reemplazar los datos actuales con esta copia?')) return;
-      DB = d; guardar(); cerrar(); render(); toast('Copia restaurada ✔');
+  const f=input.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{
+      const d=JSON.parse(r.result); if(!Array.isArray(d.clientes)) throw new Error();
+      if(!confirm('¿Reemplazar tus datos actuales con esta copia?')) return;
+      DB=d; selId=null; cerrar(); cambio(); toast('Copia restaurada');
     }catch(e){ toast('Archivo no válido'); } };
   r.readAsText(f);
 }
 
+addEventListener('resize', renderPanel);
 iniciar();
 </script>
 </body>
