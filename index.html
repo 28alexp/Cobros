@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F1F3EF">
+<meta name="theme-color" content="#1F3A5F">
 <meta name="robots" content="noindex, nofollow">
 <title>Cobros</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#F1F3EF; --surface:#FFFFFF; --sunk:#E7EBE5; --ink:#1A2420; --muted:#65716B; --line:#D9DFD8;
-  --accent:#12594A; --accent-2:#0C4438; --owe:#A6382A; --ok:#1E7347; --gold:#B7862A; --focus:#2F6FD6;
+  --bg:#E9ECEF; --surface:#F7F8FA; --sunk:#DDE2E8; --ink:#1A2430; --muted:#5A6573; --line:#CDD4DC;
+  --accent:#1F3A5F; --accent-2:#172C48; --owe:#A4402E; --ok:#2D6B4E; --gold:#9A7124; --focus:#3A6EA5;
   --ease-out:cubic-bezier(0.23,1,0.32,1);
-  --display:"Bricolage Grotesque",system-ui,sans-serif; --text:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Manrope",system-ui,sans-serif; --text:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--text);-webkit-font-smoothing:antialiased}
@@ -31,11 +31,18 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:12p
 .tasa b{color:var(--ink);font-weight:600}
 .tasa .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
 .tasa .dot.warn{background:var(--gold)}
-.tasa a{color:var(--accent)}
+.tasa a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.app > header.top{background:var(--accent);color:#E6ECF3;padding:18px 20px;border-radius:14px;margin-bottom:16px;border:1px solid var(--accent-2)}
+.app > header.top .brand{color:#fff;font-size:1.45rem;letter-spacing:-.02em}
+.app > header.top .tasa{color:#B9C8D9}
+.app > header.top .tasa b{color:#fff}
+.app > header.top .tasa .dot{background:#7FD1A8;box-shadow:none}
+.app > header.top .tasa .dot.warn{background:#E2C27A}
+.app > header.top .tasa a{color:#fff}
 
 nav.tabs{display:flex;gap:4px;background:var(--sunk);padding:4px;border-radius:12px;margin-bottom:18px;overflow-x:auto}
 nav.tabs button{flex:1;min-width:max-content;border:0;background:transparent;font:500 .92rem var(--text);color:var(--muted);padding:9px 12px;border-radius:9px;cursor:pointer;transition:background .15s,color .15s}
-nav.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(26,36,32,.12)}
+nav.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
@@ -78,6 +85,14 @@ textarea{resize:vertical;line-height:1.5}
 .tag{display:inline-block;font-size:.78rem;color:var(--muted);background:var(--sunk);border-radius:6px;padding:2px 8px;margin:2px 4px 2px 0}
 .tag.warn{background:#F6EBD2;color:#7A5A16}
 .sep{border:0;border-top:1px solid var(--line);margin:20px 0}
+.who{display:flex;gap:12px;align-items:center;min-width:0}
+.ico{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;flex-shrink:0;background:var(--sunk);color:var(--accent)}
+.ico.tareas{background:#E4EBF8;color:#2A5AA6}
+.ico.limpieza{background:#DDEFEA;color:#12594A}
+.ico.copias{background:#F6EBD2;color:#8A6116}
+.ico.ropa{background:#F1E4F0;color:#7A3A74}
+.ico.papeleria{background:#E8EAEE;color:#4A5563}
+.tag .ico{display:inline-flex;vertical-align:middle;background:none;width:auto;height:auto;margin-right:4px}
 
 /* Calendario */
 .cal{padding:14px}
@@ -138,8 +153,16 @@ const SUPABASE_KEY = 'sb_publishable_4iJXdaXXvKIKEnmG-T_tag_WHSS3B5l';
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = s => document.querySelector(s);
-const CAT = {tareas:'Tareas dirigidas', limpieza:'Productos de limpieza', copias:'Copias e impresiones'};
-const INV_CAT = {limpieza:'Limpieza', papeleria:'Papelería', copias:'Copias / láminas'};
+const CAT = {tareas:'Tareas dirigidas', limpieza:'Productos de limpieza', copias:'Copias e impresiones', ropa:'Ropa'};
+const INV_CAT = {limpieza:'Limpieza', papeleria:'Papelería', copias:'Copias / láminas', ropa:'Ropa'};
+const ICONS = {
+  tareas:'<path d="M3 3.5A1.5 1.5 0 0 1 4.5 2H13v11H4.5A1.5 1.5 0 0 0 3 14.5zM3 14.5A1.5 1.5 0 0 0 4.5 16H13"/>',
+  limpieza:'<path d="M8 2.5s4 4.6 4 7.3a4 4 0 0 1-8 0c0-2.7 4-7.3 4-7.3z"/>',
+  copias:'<path d="M4.5 6V2.5h7V6M4.5 12.5h-2V7h11v5.5h-2M4.5 9.5h7V14h-7z"/>',
+  ropa:'<path d="M6 2.5 3 4 1.8 7 3.5 8v5.5h9V8L14.2 7 13 4l-3-1.5a2 2 0 0 1-4 0z"/>',
+  papeleria:'<path d="M4 2h5l3 3v9H4zM9 2v3h3M6 9h4M6 11.5h4"/>'
+};
+const ico = (k, s=34) => `<span class="ico ${k}" style="width:${s}px;height:${s}px"><svg width="${Math.round(s*.5)}" height="${Math.round(s*.5)}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||''}</svg></span>`;
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 let TAB='cobros', filtro='todos', selId=null, USER=null, LISTO=false, T=null, TASA=null;
 let calMes=new Date(); calMes.setDate(1);
@@ -247,7 +270,7 @@ function renderStats(){
 // ===== COBROS =====
 function renderCobros(){
   const q=($('#q')?.value||'').trim().toLowerCase();
-  const seg=`<div class="seg" role="group" aria-label="Filtrar">${[['todos','Todos'],['tareas','Tareas'],['limpieza','Limpieza'],['copias','Copias']].map(([k,v])=>`<button aria-pressed="${filtro===k}" onclick="filtro='${k}';renderCobros()">${v}</button>`).join('')}</div>`;
+  const seg=`<div class="seg" role="group" aria-label="Filtrar">${[['todos','Todos'],['tareas','Tareas'],['limpieza','Limpieza'],['copias','Copias'],['ropa','Ropa']].map(([k,v])=>`<button aria-pressed="${filtro===k}" onclick="filtro='${k}';renderCobros()">${v}</button>`).join('')}</div>`;
   const lista=DB.clientes
     .filter(c=>(filtro==='todos'||c.cat===filtro) && c.nombre.toLowerCase().includes(q))
     .sort((a,b)=>saldo(b)-saldo(a)||a.nombre.localeCompare(b.nombre));
@@ -256,7 +279,7 @@ function renderCobros(){
     const pend=c.deudas.filter(d=>saldoDeuda(d)>0).map(d=>d.fecha).sort()[0];
     const dias=s>0&&pend?diasDesde(pend):0;
     return `<button class="rowc" onclick="verCliente('${c.id}')">
-      <span><span class="n">${esc(c.nombre)}</span><br><span class="m">${CAT[c.cat]||''}${dias>7?` · <span class="late">debe hace ${dias} días</span>`:''}</span></span>
+      <span class="who">${ico(c.cat)}<span><span class="n">${esc(c.nombre)}</span><br><span class="m">${CAT[c.cat]||''}${dias>7?` · <span class="late">debe hace ${dias} días</span>`:''}</span></span></span>
       <span class="amt num ${s>0?'owe':'ok'}">${s>0?$$(s):'Al día'}${s>0?`<small>${BS(s)}</small>`:''}</span>
     </button>`;
   }).join('');
@@ -288,7 +311,7 @@ function verCliente(id){
 
   abrirModal(`
     <div class="row" style="justify-content:space-between;align-items:flex-start">
-      <div><h2>${esc(c.nombre)}</h2><div style="margin-top:6px">${CAT[c.cat]?`<span class="tag">${CAT[c.cat]}</span>`:''}${c.tel?`<span class="tag num">${esc(c.tel)}</span>`:''}</div></div>
+      <div><h2>${esc(c.nombre)}</h2><div style="margin-top:6px">${CAT[c.cat]?`<span class="tag">${ico(c.cat,20)}${CAT[c.cat]}</span>`:''}${c.tel?`<span class="tag num">${esc(c.tel)}</span>`:''}</div></div>
       <button class="btn ghost sm" onclick="editarCliente('${c.id}')">Editar</button>
     </div>
     <div class="num" style="font:600 2.2rem var(--display);letter-spacing:-.03em;margin:14px 0 2px;color:${s>0?'var(--owe)':'var(--ok)'}">${s>0?$$(s):'Al día'}</div>
@@ -452,9 +475,9 @@ function renderInventario(){
     const bajo=p.stock<=p.minimo;
     const margen=p.precio>0?((p.precio-p.costo)/p.precio*100):0;
     return `<button class="rowc" onclick="editarProducto('${p.id}')">
-      <span style="min-width:0"><span class="n">${esc(p.nombre)}</span><br>
+      <span class="who">${ico(p.cat)}<span style="min-width:0"><span class="n">${esc(p.nombre)}</span><br>
         <span class="m">${INV_CAT[p.cat]||''} · ${esc(p.unidad)} · costo ${$$(p.costo)} · precio ${$$(p.precio)} · margen ${margen.toFixed(0)}%</span>
-        ${bajo?'<br><span class="tag warn">Stock bajo</span>':''}</span>
+        ${bajo?'<br><span class="tag warn">Stock bajo</span>':''}</span></span>
       <span class="amt num">${p.stock}<small>en stock</small></span>
     </button>`;
   }).join('');
