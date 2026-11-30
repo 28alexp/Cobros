@@ -17,7 +17,7 @@
   --display:"Manrope",system-ui,sans-serif; --text:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--text);-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:radial-gradient(1100px 520px at 88% -140px,#C4D3E4 0%,transparent 70%),radial-gradient(900px 480px at -12% 0%,#D5DEE9 0%,transparent 65%),var(--bg);min-height:100vh;color:var(--ink);font:15px/1.5 var(--text);-webkit-font-smoothing:antialiased}
 ::selection{background:#BCDCCF}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}
@@ -39,6 +39,17 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:12p
 .app > header.top .tasa .dot{background:#7FD1A8;box-shadow:none}
 .app > header.top .tasa .dot.warn{background:#E2C27A}
 .app > header.top .tasa a{color:#fff}
+.app > header.top .brand{text-shadow:0 2px 0 #142A46,0 8px 14px rgba(8,20,36,.35)}
+.stat b,.amt.big,.bal3d{text-shadow:0 1px 0 #fff,0 2px 0 #C3CEDB,0 4px 6px rgba(26,36,48,.22)}
+.stat{box-shadow:0 1px 0 #fff inset,0 1px 2px rgba(26,36,48,.08);border-top:3px solid var(--accent)}
+.stat.owe{border-top-color:var(--owe)}
+.bar-t{height:9px;background:var(--sunk);border-radius:99px;overflow:hidden;margin-top:10px;box-shadow:inset 0 1px 2px rgba(26,36,48,.15)}
+.bar-t i{display:block;height:100%;border-radius:99px;background:linear-gradient(#3A5E8C,var(--accent))}
+.bar-t i.tareas{background:linear-gradient(#4A74B8,#2A5AA6)}
+.bar-t i.limpieza{background:linear-gradient(#3E8A74,#12594A)}
+.bar-t i.copias{background:linear-gradient(#C9A24E,#8A6116)}
+.bar-t i.ropa{background:linear-gradient(#9A6A93,#7A3A74)}
+.sec-t{font-family:var(--display);font-size:1.05rem;font-weight:700;margin:22px 0 10px;letter-spacing:-.01em}
 
 nav.tabs{display:flex;gap:4px;background:var(--sunk);padding:4px;border-radius:12px;margin-bottom:18px;overflow-x:auto}
 nav.tabs button{flex:1;min-width:max-content;border:0;background:transparent;font:500 .92rem var(--text);color:var(--muted);padding:9px 12px;border-radius:9px;cursor:pointer;transition:background .15s,color .15s}
@@ -134,6 +145,7 @@ textarea{resize:vertical;line-height:1.5}
     <button role="tab" data-tab="cobros" aria-selected="true" onclick="irTab('cobros')">Cobros</button>
     <button role="tab" data-tab="calendario" aria-selected="false" onclick="irTab('calendario')">Calendario</button>
     <button role="tab" data-tab="inventario" aria-selected="false" onclick="irTab('inventario')">Inventario</button>
+    <button role="tab" data-tab="resumen" aria-selected="false" onclick="irTab('resumen')">Resumen</button>
     <button role="tab" data-tab="ajustes" aria-selected="false" onclick="irTab('ajustes')">Ajustes</button>
   </nav>
 
@@ -254,7 +266,7 @@ function irTab(t){
 }
 function renderTodo(){
   renderTasa(); renderStats();
-  ({cobros:renderCobros, calendario:renderCalendario, inventario:renderInventario, ajustes:renderAjustes})[TAB]();
+  ({cobros:renderCobros, calendario:renderCalendario, inventario:renderInventario, resumen:renderResumen, ajustes:renderAjustes})[TAB]();
 }
 function renderStats(){
   const mes=hoy().slice(0,7);
@@ -486,6 +498,7 @@ function renderInventario(){
     <div class="bar">
       <button class="btn" onclick="nuevoProducto()">+ Producto</button>
       <button class="btn ghost" onclick="venderProducto()">Registrar venta</button>
+      <button class="btn ghost" onclick="entradaStock()">+ Sumar stock</button>
     </div>
     <div class="card">${items.length?filas:'<div class="empty">Aún no tienes productos.<br>Agrega lo que vendes: jabones, lavaplatos, hojas, cartulinas.</div>'}</div>
     ${items.length?`<p class="hint" style="margin-top:12px">Valor del inventario a costo: <b class="num">${$$(vale)}</b> <span class="num">${BS(vale)}</span></p>`:''}`;
@@ -573,6 +586,7 @@ function renderAjustes(){
     <p class="hint">Tus datos están en la nube. Descarga una copia de vez en cuando.</p>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="exportar()">Descargar copia</button>
+      <button class="btn ghost" onclick="exportarCSV()">Exportar a Excel (CSV)</button>
       <label class="btn ghost" style="margin:0;cursor:pointer">Restaurar copia<input type="file" accept="application/json" onchange="importar(this)" style="display:none"></label>
     </div>
     <hr class="sep">
@@ -600,6 +614,68 @@ function importar(input){
       DB=Object.assign(vacio(),d); cambio(); toast('Copia restaurada');
     }catch(e){ toast('Archivo no válido'); } };
   r.readAsText(f);
+}
+
+// ===== RESUMEN =====
+function renderResumen(){
+  const mes=hoy().slice(0,7);
+  const data=Object.keys(CAT).map(k=>{
+    const cs=DB.clientes.filter(c=>c.cat===k);
+    const monto=cs.reduce((a,c)=>a+c.deudas.reduce((b,d)=>b+d.monto,0),0);
+    const cobrado=cs.reduce((a,c)=>a+c.deudas.reduce((b,d)=>b+pagado(d),0),0);
+    const cobradoMes=cs.reduce((a,c)=>a+c.deudas.reduce((b,d)=>b+d.pagos.filter(p=>p.fecha.startsWith(mes)).reduce((x,p)=>x+p.monto,0),0),0);
+    return {k, nombre:CAT[k], monto, cobrado, pendiente:monto-cobrado, cobradoMes, n:cs.length};
+  });
+  const max=Math.max(1,...data.map(d=>d.monto));
+  const cats=data.map(d=>`<div class="card" style="padding:14px 16px;margin-bottom:10px">
+    <div class="who" style="justify-content:space-between">${ico(d.k)}<span style="flex:1;min-width:0"><span class="n" style="font-weight:600">${d.nombre}</span><br><span class="m">${d.n} cliente(s)</span></span><span class="amt num">${$$(d.monto)}<small>facturado</small></span></div>
+    <div class="bar-t"><i class="${d.k}" style="width:${(d.monto/max*100).toFixed(1)}%"></i></div>
+    <div class="m num" style="margin-top:8px;font-size:.84rem;color:var(--muted)">Cobrado ${$$(d.cobrado)} · Por cobrar <span class="late">${$$(d.pendiente)}</span> · Este mes ${$$(d.cobradoMes)}</div>
+  </div>`).join('');
+
+  const inv=Object.keys(INV_CAT).map(k=>{
+    const ps=DB.inventario.filter(p=>p.cat===k);
+    const costo=ps.reduce((a,p)=>a+p.stock*p.costo,0), venta=ps.reduce((a,p)=>a+p.stock*p.precio,0);
+    return {k, nombre:INV_CAT[k], n:ps.length, costo, ganancia:venta-costo};
+  }).filter(x=>x.n);
+  const invHTML = inv.length ? inv.map(x=>`<div class="rowc" style="cursor:default"><span class="who">${ico(x.k,28)}<span><span class="n">${x.nombre}</span><br><span class="m">${x.n} producto(s) · inversión ${$$(x.costo)}</span></span></span><span class="amt num ok">+${$$(x.ganancia)}<small>ganancia si vendes todo</small></span></div>`).join('')
+    : '<div class="empty" style="padding:22px">Agrega productos al inventario para ver la ganancia por categoría.</div>';
+
+  const top=DB.clientes.map(c=>({c,s:saldo(c)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,5);
+  const topHTML = top.length ? top.map(x=>`<div class="rowc" style="cursor:pointer" onclick="verCliente('${x.c.id}')"><span class="n">${esc(x.c.nombre)}</span><span class="amt owe num">${$$(x.s)}<small>${BS(x.s)}</small></span></div>`).join('')
+    : '<div class="empty" style="padding:22px">Nadie te debe por ahora. 🎉</div>';
+
+  $('#vista').innerHTML=`
+    <h2 class="sec-t">Ventas por categoría</h2>${cats}
+    <h2 class="sec-t">Ganancia del inventario</h2><div class="card">${invHTML}</div>
+    <h2 class="sec-t">Clientes con más deuda</h2><div class="card">${topHTML}</div>`;
+}
+
+function entradaStock(){
+  if(!DB.inventario.length) return toast('Primero agrega productos');
+  abrirModal(`<h2>Entrada de mercancía</h2>
+    <p class="hint">Suma unidades al stock cuando llega producto nuevo.</p>
+    <label>Producto</label>
+    <select id="ep">${DB.inventario.map(p=>`<option value="${p.id}">${esc(p.nombre)} (stock ${p.stock})</option>`).join('')}</select>
+    <div class="row" style="flex-wrap:nowrap;gap:10px">
+      <div style="flex:1"><label>Unidades que llegaron</label><input id="eq" type="number" min="1" value="1"></div>
+      <div style="flex:1"><label>Nuevo costo por unidad ($)</label><input id="ec" type="number" step="0.01" min="0" placeholder="Opcional"></div>
+    </div>
+    <div class="row" style="margin-top:20px"><button class="btn" onclick="guardarEntrada()">Sumar al stock</button><button class="btn ghost" onclick="cerrar()">Cancelar</button></div>`);
+}
+function guardarEntrada(){
+  const p=DB.inventario.find(x=>x.id===$('#ep').value), q=parseInt($('#eq').value)||0, costo=parseFloat($('#ec').value);
+  if(q<1) return toast('Cantidad no válida');
+  p.stock+=q; if(costo>0) p.costo=costo;
+  cerrar(); cambio(); toast(`+${q} ${p.nombre} en stock`);
+}
+
+// ===== EXPORTAR A EXCEL (CSV con punto y coma, se abre directo en Excel en español) =====
+function exportarCSV(){
+  const filas=[['Cliente','Tipo','Cuenta','Fecha','Monto','Pagado','Pendiente']];
+  DB.clientes.forEach(c=>c.deudas.forEach(d=>filas.push([c.nombre,CAT[c.cat]||'',d.concepto,d.fecha,d.monto.toFixed(2),pagado(d).toFixed(2),saldoDeuda(d).toFixed(2)])));
+  const csv='\uFEFF'+filas.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='cobros_'+hoy()+'.csv'; a.click();
 }
 
 // ===== VENTANAS =====
