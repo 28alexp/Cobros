@@ -248,6 +248,7 @@ header.top{background:transparent;color:var(--ink);border:0;border-radius:0;padd
 }
 @media(max-width:380px){.pos-catalogo{grid-template-columns:1fr}}
 
+.category-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}.category-summary-card{border:1px solid var(--line);background:var(--surface);border-radius:13px;padding:13px;text-align:left;color:var(--ink);cursor:pointer;min-width:0}.category-summary-card:hover{border-color:var(--focus)}.category-summary-card strong{display:block;font:700 1.35rem var(--display);margin-top:10px;color:var(--owe)}.category-summary-card small{display:block;color:var(--muted);font-size:.76rem;margin-top:3px}.category-summary-card .bar-t{margin-top:9px}.summary-meta{line-height:1.5}.category-summary-total{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--accent);color:#fff;border-radius:12px;padding:14px 16px}.category-summary-total b{font:700 1.35rem var(--display);white-space:nowrap}.notice-warning{background:#FFF4D9;border:1px solid #EBD69E;color:#755719;padding:12px 14px;border-radius:11px;margin:0 0 14px;font-size:.88rem}@media(max-width:560px){.category-summary{grid-template-columns:1fr}.category-summary-total{grid-column:auto}.report-filters .row{align-items:flex-end}}
 </style>
 </head>
 <body>
@@ -308,6 +309,7 @@ const ICONS = {
 const ico = (k, s=34) => `<span class="ico ${k}" style="width:${s}px;height:${s}px"><svg width="${Math.round(s*.5)}" height="${Math.round(s*.5)}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||''}</svg></span>`;
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 let TAB='inicio', filtro='todos', selId=null, USER=null, LISTO=false, T=null, TASA=null;
+let reporteDesde='', reporteHasta='', reporteCat='todas';
 let calMes=new Date(); calMes.setDate(1);
 let calSel=null;
 let DB=vacio();
@@ -346,6 +348,7 @@ async function entrar(user){
   if(error){ toast('No se pudieron cargar tus datos: '+error.message); return mostrarLogin(); }
   DB = data ? data.data : vacio();
   DB.ajustes = Object.assign(vacio().ajustes, DB.ajustes||{});
+  if(!DB.ajustes.mensajeRecordatorio) DB.ajustes.mensajeRecordatorio='Hola {cliente}, te escribo para recordarte que tienes un saldo pendiente de {saldo} en dólares.\n\nDetalle de tus cuentas:\n{detalle}\n\nPuedes realizar tu pago por estos medios:\n{pago}\n\nCuando realices el pago, por favor envíame el comprobante. ¡Muchas gracias!\n{negocio}';
   DB.inventario = DB.inventario || []; DB.eventos = DB.eventos || []; DB.ventas=DB.ventas||[]; DB.gastos=DB.gastos||[]; DB.movimientosCaja=DB.movimientosCaja||[]; DB.historialStock=DB.historialStock||[]; DB.ventas=DB.ventas||[]; DB.gastos=DB.gastos||[]; DB.movimientosCaja=DB.movimientosCaja||[];
   if(!Array.isArray(DB.clientes)) DB.clientes=[];
   LISTO=true;
@@ -418,11 +421,14 @@ function renderStats(){
 // ===== INICIO / DASHBOARD =====
 function renderInicio(){
   const porCobrar=DB.clientes.reduce((a,c)=>a+saldo(c),0);
-  const ventasMes=DB.clientes.reduce((a,c)=>a+c.deudas.filter(d=>d.fecha.startsWith(hoy().slice(0,7))).reduce((b,d)=>b+d.monto,0),0);
-  const low=DB.inventario.filter(p=>Number(p.stock)<=5).sort((a,b)=>a.stock-b.stock).slice(0,5);
+  const mes=hoy().slice(0,7);
+  const ventasMes=DB.clientes.reduce((a,c)=>a+c.deudas.filter(d=>d.fecha.startsWith(mes)).reduce((b,d)=>b+d.monto,0),0)+DB.ventas.filter(v=>v.fecha.startsWith(mes)).reduce((a,v)=>a+v.total,0);
+  const gastosMes=DB.gastos.filter(g=>g.fecha.startsWith(mes)).reduce((a,g)=>a+g.monto,0);
+  const vencido=DB.clientes.reduce((a,c)=>a+c.deudas.filter(d=>saldoDeuda(d)>0&&d.vence&&d.vence<hoy()).reduce((b,d)=>b+saldoDeuda(d),0),0);
+  const low=DB.inventario.filter(p=>Number(p.stock)<=Number(p.minimo??2)).sort((a,b)=>a.stock-b.stock).slice(0,5);
   const recientes=DB.clientes.flatMap(c=>c.deudas.map(d=>({c,d}))).sort((a,b)=>b.d.fecha.localeCompare(a.d.fecha)).slice(0,5);
   const recientesHTML=recientes.length?recientes.map(x=>`<div class="rowc" style="cursor:pointer" onclick="verCliente('${x.c.id}')"><span class="who">${ico(x.c.cat,32)}<span><span class="n">${esc(x.c.nombre)}</span><br><span class="m">${esc(x.d.concepto)} · ${fechaCorta(x.d.fecha)}</span></span></span><span class="amt num">${$$(x.d.monto)}<small>${saldoDeuda(x.d)>0?'Pendiente':'Pagado'}</small></span></div>`).join(''):'<div class="dashboard-empty">Todavía no hay movimientos registrados.</div>';
-  const lowHTML=low.length?low.map(p=>`<div class="rowc" style="cursor:pointer" onclick="irTab('inventario')"><span class="who">${ico(p.cat,30)}<span><span class="n">${esc(p.nombre)}</span><br><span class="m">Revisar existencia</span></span></span><span class="amt ${p.stock<=0?'owe':'num'}">${p.stock} <small>unidades</small></span></div>`).join(''):'<div class="dashboard-empty">No hay productos con stock bajo (5 unidades o menos).</div>';
+  const lowHTML=low.length?low.map(p=>`<div class="rowc" style="cursor:pointer" onclick="irTab('inventario')"><span class="who">${ico(p.cat,30)}<span><span class="n">${esc(p.nombre)}</span><br><span class="m">Revisar existencia</span></span></span><span class="amt ${p.stock<=0?'owe':'num'}">${p.stock} <small>unidades</small></span></div>`).join(''):'<div class="dashboard-empty">No hay productos por debajo de su mínimo configurado.</div>';
   $('#vista').innerHTML=`
     <div class="quick-actions">
       <button class="quick-action" onclick="nuevoCliente()"><span class="quick-symbol">＋</span>Agregar cliente</button>
@@ -443,7 +449,11 @@ function renderInicio(){
     <div class="card dashboard-panel">
       <div class="row" style="justify-content:space-between;padding:4px 0"><span class="m">Total pendiente de cobro</span><strong class="num" style="color:var(--owe)">${$$(porCobrar)}</strong></div>
       <hr class="sep" style="margin:12px 0">
-      <div class="row" style="justify-content:space-between;padding:4px 0"><span class="m">Cuentas registradas este mes</span><strong class="num">${$$(ventasMes)}</strong></div>
+      <div class="row" style="justify-content:space-between;padding:4px 0"><span class="m">Ventas / cuentas de este mes</span><strong class="num">${$$(ventasMes)}</strong></div>
+      <hr class="sep" style="margin:12px 0">
+      <div class="row" style="justify-content:space-between;padding:4px 0"><span class="m">Gastos de este mes</span><strong class="num" style="color:var(--owe)">${$$(gastosMes)}</strong></div>
+      <hr class="sep" style="margin:12px 0">
+      <div class="row" style="justify-content:space-between;padding:4px 0"><span class="m">Deudas vencidas</span><strong class="num" style="color:var(--owe)">${$$(vencido)}</strong></div>
       <hr class="sep" style="margin:12px 0">
       <div class="row" style="justify-content:space-between;padding:4px 0"><span class="m">Clientes registrados</span><strong class="num">${DB.clientes.length}</strong></div>
     </div>`;
@@ -456,16 +466,30 @@ function renderCobros(){
   const lista=DB.clientes
     .filter(c=>(filtro==='todos'||c.cat===filtro) && c.nombre.toLowerCase().includes(q))
     .sort((a,b)=>saldo(b)-saldo(a)||a.nombre.localeCompare(b.nombre));
+  const resumenCategorias=Object.keys(CAT).map(k=>{
+    const clientes=DB.clientes.filter(c=>c.cat===k), pendiente=clientes.reduce((a,c)=>a+saldo(c),0);
+    const facturado=clientes.reduce((a,c)=>a+c.deudas.reduce((b,d)=>b+d.monto,0),0);
+    const cobrado=clientes.reduce((a,c)=>a+c.deudas.reduce((b,d)=>b+pagado(d),0),0);
+    const conDeuda=clientes.filter(c=>saldo(c)>0).length;
+    return {k,nombre:CAT[k],pendiente,facturado,cobrado,clientes:clientes.length,conDeuda};
+  });
+  const maxPend=Math.max(1,...resumenCategorias.map(x=>x.pendiente));
+  const totalVencido=DB.clientes.reduce((a,c)=>a+c.deudas.filter(d=>saldoDeuda(d)>0&&d.vence&&d.vence<hoy()).reduce((b,d)=>b+saldoDeuda(d),0),0);
+  const totalProximo=DB.clientes.reduce((a,c)=>a+c.deudas.filter(d=>saldoDeuda(d)>0&&d.vence&&d.vence>=hoy()&&(new Date(d.vence+'T00:00:00')-new Date(hoy()+'T00:00:00'))/86400000<=7).reduce((b,d)=>b+saldoDeuda(d),0),0);
+  const resumenHTML=`<h2 class="sec-t">Deuda pendiente por categoría</h2><div class="category-summary">${resumenCategorias.map(x=>`<button class="category-summary-card" onclick="filtro='${x.k}';renderCobros()"><div class="who">${ico(x.k,30)}<span style="flex:1;text-align:left"><b>${x.nombre}</b><small>${x.conDeuda} cliente(s) con deuda · ${x.clientes} registrados</small></span></div><strong class="num">${$$(x.pendiente)}</strong><div class="bar-t"><i class="${x.k}" style="width:${(x.pendiente/maxPend*100).toFixed(1)}%"></i></div><small class="summary-meta">Facturado ${$$(x.facturado)} · Cobrado ${$$(x.cobrado)}</small></button>`).join('')}<div class="category-summary-total"><span>Total que deben todos los clientes</span><b class="num">${$$(resumenCategorias.reduce((a,x)=>a+x.pendiente,0))}</b></div></div><div class="stats"><div class="stat owe"><span>Deuda vencida</span><b>${$$(totalVencido)}</b></div><div class="stat"><span>Vence en próximos 7 días</span><b>${$$(totalProximo)}</b></div><div class="stat"><span>Sin fecha límite</span><b>${$$(DB.clientes.reduce((a,c)=>a+c.deudas.filter(d=>saldoDeuda(d)>0&&!d.vence).reduce((b,d)=>b+saldoDeuda(d),0),0))}</b></div></div>`;
   const filas=lista.map(c=>{
     const s=saldo(c);
     const pend=c.deudas.filter(d=>saldoDeuda(d)>0).map(d=>d.fecha).sort()[0];
     const dias=s>0&&pend?diasDesde(pend):0;
+    const vencidas=c.deudas.filter(d=>saldoDeuda(d)>0&&d.vence&&d.vence<hoy()).length;
+    const proximas=c.deudas.filter(d=>saldoDeuda(d)>0&&d.vence&&d.vence>=hoy()&&(new Date(d.vence+'T00:00:00')-new Date(hoy()+'T00:00:00'))/86400000<=7).length;
     return `<button class="rowc" onclick="verCliente('${c.id}')">
-      <span class="who">${ico(c.cat)}<span><span class="n">${esc(c.nombre)}</span><br><span class="m">${CAT[c.cat]||''}${dias>7?` · <span class="late">debe hace ${dias} días</span>`:''}</span></span></span>
+      <span class="who">${ico(c.cat)}<span><span class="n">${esc(c.nombre)}</span><br><span class="m">${CAT[c.cat]||''}${vencidas?` · <span class="late">${vencidas} vencida(s)</span>`:proximas?` · <span style="color:var(--gold)">${proximas} por vencer</span>`:s>0?' · <span style="color:var(--gold)">Pendiente</span>':''}</span></span></span>
       <span class="amt num ${s>0?'owe':'ok'}">${s>0?$$(s):'Al día'}${s>0?`<small>${BS(s)}</small>`:''}</span>
     </button>`;
   }).join('');
   $('#vista').innerHTML=`
+    ${resumenHTML}
     <div class="bar">
       <input class="search" id="q" type="search" placeholder="Buscar cliente" value="${esc(q)}" oninput="renderCobros()" aria-label="Buscar cliente">
       ${seg}
@@ -482,11 +506,12 @@ function verCliente(id){
     const pend=saldoDeuda(d);
     const abonos=d.pagos.map(p=>`<div class="m" style="color:var(--ok);margin-top:3px">Pagó ${$$(p.monto)} · ${fechaCorta(p.fecha)} <a href="#" style="color:var(--muted)" onclick="quitarPago('${c.id}','${d.id}','${p.id}');return false">quitar</a></div>`).join('');
     return `<div style="display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)">
-      <div style="min-width:0"><div style="font-weight:600">${esc(d.concepto)}</div><div class="hint">${fechaCorta(d.fecha)} · total ${$$(d.monto)}</div>${abonos}</div>
+      <div style="min-width:0"><div style="font-weight:600">${esc(d.concepto)}</div><div class="hint">${fechaCorta(d.fecha)} · total ${$$(d.monto)}${d.vence?` · vence ${fechaCorta(d.vence)}`:``}</div>${d.vence&&saldoDeuda(d)>0?`<div class="hint ${d.vence<hoy()?'late':''}">${d.vence<hoy()?'Vencida':d.vence===hoy()?'Vence hoy':'Vence '+fechaCorta(d.vence)}</div>`:``}${abonos}</div>
       <div style="text-align:right;flex-shrink:0">
         <div class="amt num ${pend>0?'owe':'ok'}">${pend>0?$$(pend):'Pagado'}</div>
         <div class="row" style="justify-content:flex-end;margin-top:6px">
           ${pend>0?`<button class="btn ghost sm" onclick="abono('${c.id}','${d.id}')">Abono</button>`:''}
+          <button class="btn ghost sm" onclick="editarVencimiento('${c.id}','${d.id}')">${d.vence?'Fecha límite':'Agregar vencimiento'}</button>
           <button class="btn danger sm" onclick="borrarDeuda('${c.id}','${d.id}')">Eliminar</button>
         </div></div></div>`;
   }).join('') : `<div class="empty" style="padding:20px 0">Sin cuentas registradas.</div>`;
@@ -497,7 +522,7 @@ function verCliente(id){
       <button class="btn ghost sm" onclick="editarCliente('${c.id}')">Editar</button>
     </div>
     <div class="num" style="font:600 2.2rem var(--display);letter-spacing:-.03em;margin:14px 0 2px;color:${s>0?'var(--owe)':'var(--ok)'}">${s>0?$$(s):'Al día'}</div>
-    <div class="hint num">${s>0?BS(s):''}</div>
+    <div class="hint num">Saldo pendiente expresado en dólares</div>
     <div class="row" style="margin:14px 0 6px">
       <button class="btn" onclick="nuevaDeuda('${c.id}')">+ Nueva cuenta</button>
       ${s>0?`<button class="btn wa" onclick="recordatorio('${c.id}')">Enviar recordatorio</button>`:''}
@@ -543,15 +568,16 @@ function nuevaDeuda(id){
     <datalist id="sugs"><option>Clase de tareas dirigidas</option><option>Productos de limpieza</option><option>Copias</option><option>Impresiones</option><option>Láminas</option><option>Hojas bond</option><option>Cartulinas</option><option>Hojas de examen</option></datalist>
     <div class="row" style="flex-wrap:nowrap;gap:10px">
       <div style="flex:1"><label>Monto ($)</label><input id="mon" type="number" step="0.01" min="0" inputmode="decimal"></div>
-      <div style="flex:1"><label>Fecha</label><input id="fec" type="date" value="${hoy()}"></div>
+      <div style="flex:1"><label>Fecha de registro</label><input id="fec" type="date" value="${hoy()}"></div>
     </div>
+    <label>Fecha límite de pago (opcional)</label><input id="vence" type="date">
     <div class="row" style="margin-top:20px"><button class="btn" onclick="guardarDeuda('${id}')">Guardar</button><button class="btn ghost" onclick="verCliente('${id}')">Volver</button></div>`);
 }
 function guardarDeuda(id){
   const concepto=$('#con').value.trim(), monto=parseFloat($('#mon').value);
   if(!concepto) return toast('Escribe qué fue');
   if(!(monto>0)) return toast('Escribe un monto válido');
-  buscar(id).deudas.push({id:uid(), concepto, monto, fecha:$('#fec').value||hoy(), pagos:[]});
+  buscar(id).deudas.push({id:uid(), concepto, monto, fecha:$('#fec').value||hoy(), vence:$('#vence').value||'', pagos:[]});
   cambio(); verCliente(id);
 }
 function abono(cid,did){
@@ -566,27 +592,32 @@ function abono(cid,did){
 function guardarAbono(cid,did){
   const d=buscar(cid).deudas.find(x=>x.id===did), m=parseFloat($('#ab').value);
   if(!(m>0)) return toast('Monto no válido');
-  const pago={id:uid(),monto:Math.min(m,saldoDeuda(d)),fecha:$('#af').value||hoy()}; d.pagos.push(pago); DB.movimientosCaja.unshift({id:uid(),fecha:pago.fecha,tipo:'entrada',categoria:'Cobro de deuda',concepto:`Abono: ${d.concepto}`,monto:pago.monto,pagoId:pago.id});
+  const pago={id:uid(),monto:Math.min(m,saldoDeuda(d)),fecha:$('#af').value||hoy()}; d.pagos.push(pago); DB.movimientosCaja.unshift({id:uid(),fecha:pago.fecha,tipo:'ingreso',categoria:'Cobro de deuda',descripcion:`Abono: ${d.concepto}`,concepto:`Abono: ${d.concepto}`,monto:pago.monto,pagoId:pago.id});
   cambio(); verCliente(cid); toast('Pago registrado');
 }
 function quitarPago(cid,did,pid){
   const d=buscar(cid).deudas.find(x=>x.id===did); d.pagos=d.pagos.filter(p=>p.id!==pid); DB.movimientosCaja=DB.movimientosCaja.filter(m=>m.pagoId!==pid); cambio(); verCliente(cid);
 }
+function editarVencimiento(cid,did){
+  const d=buscar(cid).deudas.find(x=>x.id===did);if(!d)return;
+  abrirModal(`<h2>Fecha límite de pago</h2><p class="hint">${esc(d.concepto)} · saldo ${$$(saldoDeuda(d))}</p><label>Fecha de vencimiento</label><input id="dv" type="date" value="${esc(d.vence||'')}"><div class="row" style="margin-top:18px"><button class="btn" onclick="guardarVencimiento('${cid}','${did}')">Guardar</button><button class="btn ghost" onclick="verCliente('${cid}')">Volver</button><button class="btn danger" onclick="quitarVencimiento('${cid}','${did}')">Quitar fecha</button></div>`);
+}
+function guardarVencimiento(cid,did){const d=buscar(cid).deudas.find(x=>x.id===did);d.vence=$('#dv').value||'';cambio();verCliente(cid);toast('Fecha límite actualizada');}
+function quitarVencimiento(cid,did){const d=buscar(cid).deudas.find(x=>x.id===did);d.vence='';cambio();verCliente(cid);toast('Fecha límite eliminada');}
 function borrarDeuda(cid,did){
   if(!confirm('¿Eliminar esta cuenta?')) return;
   const c=buscar(cid); c.deudas=c.deudas.filter(d=>d.id!==did); cambio(); verCliente(cid);
 }
 function textoRecordatorio(c){
-  const lista=c.deudas.filter(d=>saldoDeuda(d)>0).map(d=>`• ${d.concepto} (${fechaCorta(d.fecha)}): ${$$(saldoDeuda(d))}`).join('\n');
-  const firma=DB.ajustes.nombre?`\n\n${DB.ajustes.nombre}`:'';
-  return `Hola ${c.nombre}, te escribo para recordarte tu saldo pendiente:\n\n${lista}\n\nTotal: ${$$(saldo(c))} ${BS(saldo(c))}\n\nPuedes pagar por:\n${DB.ajustes.pago}\n\nCuando pagues, envíame el comprobante por favor. ¡Gracias!${firma}`;
+  const lista=c.deudas.filter(d=>saldoDeuda(d)>0).map(d=>`• ${d.concepto} (${fechaCorta(d.fecha)})${d.vence?` · vence ${fechaCorta(d.vence)}`:''}: ${$$(saldoDeuda(d))}`).join('\n')||'Sin cuentas pendientes';
+  const plantilla=DB.ajustes.mensajeRecordatorio||'Hola {cliente}, tienes un saldo pendiente de {saldo}.\n\n{detalle}\n\nDatos de pago:\n{pago}\n{negocio}';
+  return plantilla.replaceAll('{cliente}',c.nombre).replaceAll('{saldo}',$$(saldo(c))).replaceAll('{detalle}',lista).replaceAll('{pago}',DB.ajustes.pago||'').replaceAll('{negocio}',DB.ajustes.nombre||'').replaceAll('{categoria}',CAT[c.cat]||'').replaceAll('{fecha}',hoy());
 }
 function recordatorio(id){
   const c=buscar(id), txt=textoRecordatorio(c), tel=(c.tel||'').replace(/\D/g,'');
-  abrirModal(`<h2>Recordatorio</h2><p class="hint">Puedes editar el mensaje antes de enviarlo.</p>
-    <textarea id="msg" style="min-height:220px;margin-top:10px">${esc(txt)}</textarea>
+  abrirModal(`<h2>Recordatorio</h2><p class="hint">Edita el texto si lo necesitas y copia el mensaje. Todos los montos se muestran únicamente en dólares.</p>
+    <textarea id="msg" style="min-height:240px;margin-top:10px">${esc(txt)}</textarea>
     <div class="row" style="margin-top:14px">
-      ${tel?`<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(txt)}">Abrir WhatsApp</a>`:''}
       <button class="btn" onclick="copiar()">Copiar mensaje</button>
       <button class="btn ghost" onclick="verCliente('${id}')">Volver</button>
     </div>`);
@@ -654,7 +685,7 @@ function borrarEvento(id){ DB.eventos=DB.eventos.filter(e=>e.id!==id); cambio();
 function renderInventario(){
   const items=DB.inventario.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre));
   const filas=items.map(p=>{
-    const bajo=p.stock<=p.minimo;
+    const bajo=Number(p.stock)<=Number(p.minimo??2);
     const margen=p.precio>0?((p.precio-p.costo)/p.precio*100):0;
     return `<button class="rowc" onclick="editarProducto('${p.id}')">
       <span class="who">${ico(p.cat)}<span style="min-width:0"><span class="n">${esc(p.nombre)}</span><br>
@@ -664,7 +695,10 @@ function renderInventario(){
     </button>`;
   }).join('');
   const vale=DB.inventario.reduce((a,p)=>a+p.stock*p.costo,0);
+  const bajos=items.filter(p=>Number(p.stock)<=Number(p.minimo??2));
   $('#vista').innerHTML=`
+    <div class="stats"><div class="stat"><span>Productos registrados</span><b>${items.length}</b></div><div class="stat owe"><span>Por debajo del mínimo</span><b>${bajos.length}</b></div><div class="stat"><span>Unidades disponibles</span><b>${items.reduce((a,p)=>a+Number(p.stock||0),0)}</b></div></div>
+    ${bajos.length?`<div class="notice-warning"><b>Atención:</b> ${bajos.length} producto(s) están en su mínimo o por debajo. Revisa las existencias.</div>`:''}
     <div class="bar">
       <button class="btn" onclick="nuevoProducto()">+ Producto</button>
       <button class="btn ghost" onclick="venderProducto()">Registrar venta</button>
@@ -822,15 +856,22 @@ function confirmarVentaPOS(){
 }
 function renderVentas(){
  const list=DB.ventas.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)),tot=list.reduce((s,v)=>s+v.total,0),pend=list.reduce((s,v)=>s+v.pendiente,0);
- $('#vista').innerHTML=`<div class="bar"><button class="btn" onclick="nuevaVenta()">+ Nueva venta</button></div><div class="stats"><div class="stat"><span>Ventas registradas</span><b>${list.length}</b></div><div class="stat"><span>Vendido</span><b>${$$(tot)}</b></div><div class="stat owe"><span>Pendiente ventas a crédito</span><b>${$$(pend)}</b></div></div><div class="card">${list.map(v=>`<div class="rowc"><span class="who"><span><span class="n">${esc(v.producto||((v.items||[]).map(x=>x.nombre).join(', ')))} · ${$$(v.total)}</span><br><span class="m">${fechaCorta(v.fecha)} · ${esc(v.cliente||'Venta mostrador')} · ${v.tipo==='contado'?'Contado':'Crédito'}${v.descuento>0?' · Descuento '+$$(v.descuento):''}</span></span></span><span class="amt num">${$$(v.total)}<small>${v.pendiente>0?'Pendiente '+$$(v.pendiente):'Pagado'}</small></span></div>`).join('')||'<div class="empty">No hay ventas registradas todavía.</div>'}</div>`;
+ $('#vista').innerHTML=`<div class="bar"><button class="btn" onclick="nuevaVenta()">+ Nueva venta</button></div><div class="stats"><div class="stat"><span>Ventas registradas</span><b>${list.length}</b></div><div class="stat"><span>Vendido</span><b>${$$(tot)}</b></div><div class="stat owe"><span>Pendiente ventas a crédito</span><b>${$$(pend)}</b></div></div><div class="card">${list.map(v=>`<button class="rowc" onclick="verVenta('${v.id}')"><span class="who"><span><span class="n">${esc(v.producto||((v.items||[]).map(x=>x.nombre).join(', ')))} · ${$$(v.total)}</span><br><span class="m">${fechaCorta(v.fecha)} · ${esc(v.cliente||'Venta mostrador')} · ${v.tipo==='contado'?'Contado':'Crédito'}${v.descuento>0?' · Descuento '+$$(v.descuento):''}</span></span></span><span class="amt num">${$$(v.total)}<small>${v.pendiente>0?'Pendiente '+$$(v.pendiente):'Pagado'}</small></span></button>`).join('')||'<div class="empty">No hay ventas registradas todavía.</div>'}</div>`;
+}
+function verVenta(id){
+ const v=DB.ventas.find(x=>x.id===id);if(!v)return;
+ const lineas=(v.items||[]).map(x=>`<div class="rowc" style="cursor:default"><span>${esc(x.nombre)}<small class="m" style="display:block">${x.cantidad} × ${$$(x.precio)}</small></span><b class="num">${$$(x.subtotal??x.cantidad*x.precio)}</b></div>`).join('')||`<div class="rowc"><span>${esc(v.producto||'Producto')}</span><b>${$$(v.total)}</b></div>`;
+ abrirModal(`<h2>Detalle de venta #${esc(String(v.id).toUpperCase())}</h2><p class="hint">${fechaCorta(v.fecha)} · ${esc(v.cliente||'Venta mostrador')}</p><div class="card">${lineas}</div><div class="row" style="justify-content:space-between;margin-top:14px"><span>Subtotal</span><b>${$$(v.subtotal??v.total)}</b></div><div class="row" style="justify-content:space-between"><span>Descuento</span><b>${$$(v.descuento||0)}</b></div><div class="row" style="justify-content:space-between;font-size:1.1rem;margin-top:8px"><b>Total</b><b>${$$(v.total)}</b></div><div class="row" style="justify-content:space-between"><span>Pagado</span><b>${$$(v.pagado||0)}</b></div><div class="row" style="justify-content:space-between"><span>Pendiente</span><b class="late">${$$(v.pendiente||0)}</b></div><div class="row" style="margin-top:16px"><button class="btn ghost" onclick="cerrar()">Cerrar</button></div>`);
 }
 function renderCaja(){
- const mes=hoy().slice(0,7),m=DB.movimientosCaja.filter(x=>x.fecha.startsWith(mes)).sort((a,b)=>b.fecha.localeCompare(a.fecha)),ing=m.filter(x=>x.tipo==='ingreso').reduce((s,x)=>s+x.monto,0),out=m.filter(x=>x.tipo==='egreso').reduce((s,x)=>s+x.monto,0);
+ const mes=hoy().slice(0,7),m=DB.movimientosCaja.filter(x=>x.fecha.startsWith(mes)).sort((a,b)=>b.fecha.localeCompare(a.fecha)),ing=m.filter(x=>x.tipo==='ingreso'||x.tipo==='entrada').reduce((s,x)=>s+x.monto,0),out=m.filter(x=>x.tipo==='egreso').reduce((s,x)=>s+x.monto,0);
  $('#vista').innerHTML=`<div class="stats"><div class="stat"><span>Entradas del mes</span><b>${$$(ing)}</b></div><div class="stat owe"><span>Salidas del mes</span><b>${$$(out)}</b></div><div class="stat"><span>Balance neto</span><b>${$$(ing-out)}</b></div></div><div class="bar"><button class="btn" onclick="nuevoGasto()">+ Registrar salida</button></div><div class="card">${m.map(x=>`<div class="rowc"><span class="who"><span><span class="n">${esc(x.descripcion)}</span><br><span class="m">${fechaCorta(x.fecha)} · ${esc(x.metodo||x.origen||'')}</span></span></span><span class="amt num ${x.tipo==='egreso'?'owe':'ok'}">${x.tipo==='egreso'?'-':''}${$$(x.monto)}</span></div>`).join('')||'<div class="empty">Sin movimientos de caja en este mes.</div>'}</div>`;
 }
 function renderGastos(){
- const list=DB.gastos.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)),sum=list.filter(g=>g.fecha.startsWith(hoy().slice(0,7))).reduce((s,g)=>s+g.monto,0);
- $('#vista').innerHTML=`<div class="stats"><div class="stat owe"><span>Gastos este mes</span><b>${$$(sum)}</b></div><div class="stat"><span>Registros</span><b>${list.length}</b></div><div class="stat"><span>Categorías</span><b>${new Set(list.map(g=>g.cat)).size}</b></div></div><div class="bar"><button class="btn" onclick="nuevoGasto()">+ Registrar gasto</button></div><div class="card">${list.map(g=>`<div class="rowc"><span class="who"><span><span class="n">${esc(g.descripcion)}</span><br><span class="m">${esc(g.cat)} · ${fechaCorta(g.fecha)} · ${esc(g.metodo)}</span></span></span><span class="amt owe num">${$$(g.monto)}<small><button class="panel-link" onclick="eliminarGasto('${g.id}')">Eliminar</button></small></span></div>`).join('')||'<div class="empty">No hay gastos registrados.</div>'}</div>`;
+ const q=($('#gasto-q')?.value||'').trim().toLowerCase();
+ const todos=DB.gastos.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)),list=todos.filter(g=>(g.descripcion+' '+g.cat).toLowerCase().includes(q)),sum=todos.filter(g=>g.fecha.startsWith(hoy().slice(0,7))).reduce((s,g)=>s+g.monto,0);
+ $('#vista').innerHTML=`<div class="stats"><div class="stat owe"><span>Gastos este mes</span><b>${$$(sum)}</b></div><div class="stat"><span>Registros</span><b>${todos.length}</b></div><div class="stat"><span>Categorías</span><b>${new Set(todos.map(g=>g.cat)).size}</b></div></div><div class="bar"><button class="btn" onclick="nuevoGasto()">+ Registrar gasto</button><input class="search" id="gasto-q" placeholder="Buscar gasto o categoría" value="${esc(q)}" oninput="renderGastos()"></div><div class="card">${list.map(g=>`<div class="rowc"><span class="who"><span><span class="n">${esc(g.descripcion)}</span><br><span class="m">${esc(g.cat)} · ${fechaCorta(g.fecha)} · ${esc(g.metodo)}</span></span></span><span class="amt owe num">${$$(g.monto)}<small><button class="panel-link" onclick="eliminarGasto('${g.id}')">Eliminar</button></small></span></div>`).join('')||'<div class="empty">No hay gastos que coincidan con la búsqueda.</div>'}</div>`;
+ if(q){const i=$('#gasto-q');i.focus();i.setSelectionRange(q.length,q.length);}
 }
 function nuevoGasto(){abrirModal(`<h2>Registrar gasto</h2><label>Descripción</label><input id="gd" placeholder="Ej. compra de mercancía o transporte"><label>Categoría</label><select id="gc"><option>Mercancía</option><option>Transporte</option><option>Servicios</option><option>Alquiler</option><option>Materiales</option><option>Otros</option></select><div class="row" style="gap:10px"><div style="flex:1"><label>Monto ($)</label><input id="gm" type="number" min=".01" step=".01"></div><div style="flex:1"><label>Fecha</label><input id="gf" type="date" value="${hoy()}"></div></div><label>Forma de pago</label><select id="gmet"><option>Efectivo</option><option>Transferencia</option><option>Pago móvil</option><option>Otro</option></select><div class="row" style="margin-top:18px"><button class="btn" onclick="guardarGasto()">Guardar</button><button class="btn ghost" onclick="cerrar()">Cancelar</button></div>`);}
 function guardarGasto(){const desc=$('#gd').value.trim(),m=Number($('#gm').value),fecha=$('#gf').value,cat=$('#gc').value,metodo=$('#gmet').value;if(!desc||m<=0||!fecha)return toast('Completa los campos');const g={id:uid(),descripcion:desc,monto:+m.toFixed(2),fecha,cat,metodo};DB.gastos.push(g);DB.movimientosCaja.push({id:uid(),fecha,tipo:'egreso',origen:'Gasto',descripcion:desc,monto:g.monto,metodo});cerrar();cambio();toast('Gasto guardado');}
@@ -846,8 +887,10 @@ function renderAjustes(){
     <hr class="sep">
     <h2 style="font-size:1.1rem;margin-bottom:4px">Recordatorios</h2>
     <label>Tu nombre o negocio (va al final del recordatorio)</label><input id="an" value="${esc(a.nombre)}">
-    <label>Datos de pago (Yape, Plin, cuenta bancaria)</label><textarea id="ap" style="min-height:80px">${esc(a.pago)}</textarea>
-    <div class="row" style="margin-top:16px"><button class="btn" onclick="guardarAjustes()">Guardar ajustes</button></div>
+    <label>Datos de pago (se incluirán en el recordatorio)</label><textarea id="ap" style="min-height:80px">${esc(a.pago)}</textarea>
+    <label>Mensaje completo del recordatorio</label><textarea id="am" style="min-height:220px">${esc(a.mensajeRecordatorio||'Hola {cliente}, te escribo para recordarte que tienes un saldo pendiente de {saldo} en dólares.\n\nDetalle de tus cuentas:\n{detalle}\n\nPuedes realizar tu pago por estos medios:\n{pago}\n\nCuando realices el pago, por favor envíame el comprobante. ¡Muchas gracias!\n{negocio}')}</textarea>
+    <p class="hint" style="margin-top:8px">Variables disponibles: {cliente}, {saldo}, {detalle}, {pago}, {negocio}, {categoria} y {fecha}. Los importes del recordatorio siempre se expresan en USD.</p>
+    <div class="row" style="margin-top:16px"><button class="btn" onclick="guardarAjustes()">Guardar ajustes</button><button class="btn ghost" onclick="previsualizarRecordatorio()">Vista previa</button></div>
     <hr class="sep">
     <h2 style="font-size:1.1rem;margin-bottom:4px">Copia de seguridad</h2>
     <p class="hint">Tus datos están en la nube. Descarga una copia de vez en cuando.</p>
@@ -860,13 +903,19 @@ function renderAjustes(){
     <button class="btn danger" onclick="salir()">Cerrar sesión</button>
   </div>`;
 }
+function previsualizarRecordatorio(){
+  const plantilla=$('#am').value;
+  const demo={nombre:'Nombre del cliente',cat:'limpieza',deudas:[{concepto:'Productos de limpieza',fecha:hoy(),monto:125,pagos:[]}]};
+  const txt=plantilla.replaceAll('{cliente}',demo.nombre).replaceAll('{saldo}',$$(125)).replaceAll('{detalle}',`• Productos de limpieza (${fechaCorta(hoy())}): ${$$(125)}`).replaceAll('{pago}',$('#ap').value||'Datos de pago').replaceAll('{negocio}',$('#an').value||'').replaceAll('{categoria}',CAT.limpieza).replaceAll('{fecha}',fechaCorta(hoy()));
+  abrirModal(`<h2>Vista previa del recordatorio</h2><textarea readonly style="min-height:240px">${esc(txt)}</textarea><div class="row" style="margin-top:14px"><button class="btn ghost" onclick="renderAjustes()">Volver a configuración</button></div>`);
+}
 function guardarTasaManual(){
   const v=parseFloat($('#tm').value); if(!(v>0)) return toast('Escribe una tasa válida');
   DB.ajustes.tasaManual=v; if(!TASA||!TASA.fecha) TASA={usd:v,fecha:null};
   cambio(); toast('Tasa guardada');
 }
 function guardarAjustes(){
-  DB.ajustes.nombre=$('#an').value.trim(); DB.ajustes.pago=$('#ap').value; cambio(); toast('Ajustes guardados');
+  DB.ajustes.nombre=$('#an').value.trim(); DB.ajustes.pago=$('#ap').value; DB.ajustes.mensajeRecordatorio=$('#am').value; cambio(); toast('Ajustes guardados');
 }
 function exportar(){
   const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
@@ -885,38 +934,36 @@ function importar(input){
 
 // ===== RESUMEN =====
 function renderResumen(){
-  const mes=hoy().slice(0,7);
+  const desde=reporteDesde||'', hasta=reporteHasta||'', cat=reporteCat||'todas';
+  const dentro=f=>{const fecha=f||'';return (!desde||fecha>=desde)&&(!hasta||fecha<=hasta);};
+  const deudas=DB.clientes.filter(c=>cat==='todas'||c.cat===cat).flatMap(c=>c.deudas.map(d=>({c,d}))).filter(x=>dentro(x.d.fecha));
+  const totalCuentas=deudas.reduce((a,x)=>a+x.d.monto,0), cobrado=deudas.reduce((a,x)=>a+x.d.pagos.filter(p=>dentro(p.fecha)).reduce((b,p)=>b+p.monto,0),0), pendiente=deudas.reduce((a,x)=>a+saldoDeuda(x.d),0);
+  const ventas=DB.ventas.filter(v=>dentro(v.fecha)), gastos=DB.gastos.filter(g=>dentro(g.fecha));
+  const ventaTotal=ventas.reduce((a,v)=>a+v.total,0),gastoTotal=gastos.reduce((a,g)=>a+g.monto,0);
   const data=Object.keys(CAT).map(k=>{
-    const cs=DB.clientes.filter(c=>c.cat===k);
-    const monto=cs.reduce((a,c)=>a+c.deudas.reduce((b,d)=>b+d.monto,0),0);
-    const cobrado=cs.reduce((a,c)=>a+c.deudas.reduce((b,d)=>b+pagado(d),0),0);
-    const cobradoMes=cs.reduce((a,c)=>a+c.deudas.reduce((b,d)=>b+d.pagos.filter(p=>p.fecha.startsWith(mes)).reduce((x,p)=>x+p.monto,0),0),0);
-    return {k, nombre:CAT[k], monto, cobrado, pendiente:monto-cobrado, cobradoMes, n:cs.length};
-  });
+    const rows=deudas.filter(x=>x.c.cat===k),monto=rows.reduce((a,x)=>a+x.d.monto,0),pagadoCat=rows.reduce((a,x)=>a+x.d.pagos.filter(p=>dentro(p.fecha)).reduce((b,p)=>b+p.monto,0),0),pendCat=rows.reduce((a,x)=>a+saldoDeuda(x.d),0);
+    return {k,nombre:CAT[k],monto,cobrado:pagadoCat,pendiente:pendCat,n:new Set(rows.map(x=>x.c.id)).size};
+  }).filter(x=>cat==='todas'||x.k===cat);
   const max=Math.max(1,...data.map(d=>d.monto));
   const cats=data.map(d=>`<div class="card" style="padding:14px 16px;margin-bottom:10px">
-    <div class="who" style="justify-content:space-between">${ico(d.k)}<span style="flex:1;min-width:0"><span class="n" style="font-weight:600">${d.nombre}</span><br><span class="m">${d.n} cliente(s)</span></span><span class="amt num">${$$(d.monto)}<small>facturado</small></span></div>
+    <div class="who" style="justify-content:space-between">${ico(d.k)}<span style="flex:1;min-width:0"><span class="n" style="font-weight:600">${d.nombre}</span><br><span class="m">${d.n} cliente(s)</span></span><span class="amt num">${$$(d.monto)}<small>cuentas</small></span></div>
     <div class="bar-t"><i class="${d.k}" style="width:${(d.monto/max*100).toFixed(1)}%"></i></div>
-    <div class="m num" style="margin-top:8px;font-size:.84rem;color:var(--muted)">Cobrado ${$$(d.cobrado)} · Por cobrar <span class="late">${$$(d.pendiente)}</span> · Este mes ${$$(d.cobradoMes)}</div>
-  </div>`).join('');
-
+    <div class="m num" style="margin-top:8px;font-size:.84rem;color:var(--muted)">Cobrado ${$$(d.cobrado)} · Pendiente <span class="late">${$$(d.pendiente)}</span></div>
+  </div>`).join('')||'<div class="empty">No hay cuentas en este período.</div>';
   const inv=Object.keys(INV_CAT).map(k=>{
-    const ps=DB.inventario.filter(p=>p.cat===k);
-    const costo=ps.reduce((a,p)=>a+p.stock*p.costo,0), venta=ps.reduce((a,p)=>a+p.stock*p.precio,0);
-    return {k, nombre:INV_CAT[k], n:ps.length, costo, ganancia:venta-costo};
+    const ps=DB.inventario.filter(p=>p.cat===k),costo=ps.reduce((a,p)=>a+p.stock*p.costo,0),venta=ps.reduce((a,p)=>a+p.stock*p.precio,0);
+    return {k,nombre:INV_CAT[k],n:ps.length,costo,ganancia:venta-costo};
   }).filter(x=>x.n);
-  const invHTML = inv.length ? inv.map(x=>`<div class="rowc" style="cursor:default"><span class="who">${ico(x.k,28)}<span><span class="n">${x.nombre}</span><br><span class="m">${x.n} producto(s) · inversión ${$$(x.costo)}</span></span></span><span class="amt num ok">+${$$(x.ganancia)}<small>ganancia si vendes todo</small></span></div>`).join('')
-    : '<div class="empty" style="padding:22px">Agrega productos al inventario para ver la ganancia por categoría.</div>';
-
-  const top=DB.clientes.map(c=>({c,s:saldo(c)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,5);
-  const topHTML = top.length ? top.map(x=>`<div class="rowc" style="cursor:pointer" onclick="verCliente('${x.c.id}')"><span class="n">${esc(x.c.nombre)}</span><span class="amt owe num">${$$(x.s)}<small>${BS(x.s)}</small></span></div>`).join('')
-    : '<div class="empty" style="padding:22px">Nadie te debe por ahora. 🎉</div>';
-
-  const ventaTotal=DB.ventas.reduce((a,v)=>a+v.total,0),gastoTotal=DB.gastos.reduce((a,g)=>a+g.monto,0);
+  const invHTML=inv.length?inv.map(x=>`<div class="rowc" style="cursor:default"><span class="who">${ico(x.k,28)}<span><span class="n">${x.nombre}</span><br><span class="m">${x.n} producto(s) · inversión ${$$(x.costo)}</span></span></span><span class="amt num ok">+${$$(x.ganancia)}<small>ganancia potencial</small></span></div>`).join(''):'<div class="empty" style="padding:22px">Agrega productos al inventario para ver la ganancia por categoría.</div>';
+  const top=DB.clientes.map(c=>({c,s:c.deudas.filter(d=>dentro(d.fecha)).reduce((a,d)=>a+saldoDeuda(d),0)})).filter(x=>x.s>0&&(cat==='todas'||x.c.cat===cat)).sort((a,b)=>b.s-a.s).slice(0,5);
+  const topHTML=top.length?top.map(x=>`<div class="rowc" style="cursor:pointer" onclick="verCliente('${x.c.id}')"><span class="n">${esc(x.c.nombre)}</span><span class="amt owe num">${$$(x.s)}</span></div>`).join(''):'<div class="empty" style="padding:22px">No hay clientes con deuda.</div>';
   $('#vista').innerHTML=`
-    <h2 class="sec-t">Finanzas registradas</h2><div class="stats"><div class="stat"><span>Ventas registradas</span><b>${$$(ventaTotal)}</b></div><div class="stat owe"><span>Gastos</span><b>${$$(gastoTotal)}</b></div><div class="stat"><span>Resultado simple</span><b>${$$(ventaTotal-gastoTotal)}</b></div></div>
-    <h2 class="sec-t">Ventas por categoría</h2>${cats}
-    <h2 class="sec-t">Ganancia del inventario</h2><div class="card">${invHTML}</div>
+    <div class="card report-filters" style="padding:14px 16px"><p class="hint">El rango de fechas filtra los movimientos. La categoría se aplica a las cuentas de clientes.</p><div class="row"><div style="flex:1;min-width:130px"><label>Desde</label><input type="date" id="rep-desde" value="${esc(desde)}" onchange="reporteDesde=this.value;renderResumen()"></div><div style="flex:1;min-width:130px"><label>Hasta</label><input type="date" id="rep-hasta" value="${esc(hasta)}" onchange="reporteHasta=this.value;renderResumen()"></div><div style="flex:1;min-width:160px"><label>Categoría</label><select id="rep-cat" onchange="reporteCat=this.value;renderResumen()"><option value="todas" ${cat==='todas'?'selected':''}>Todas las categorías</option>${Object.entries(CAT).map(([k,v])=>`<option value="${k}" ${cat===k?'selected':''}>${v}</option>`).join('')}</select></div></div><div class="row" style="margin-top:10px"><button class="btn ghost sm" onclick="reporteDesde='';reporteHasta='';reporteCat='todas';renderResumen()">Limpiar filtros</button></div></div>
+    <h2 class="sec-t">Cobros del período</h2><div class="stats"><div class="stat"><span>Cuentas registradas</span><b>${$$(totalCuentas)}</b></div><div class="stat"><span>Cobrado</span><b>${$$(cobrado)}</b></div><div class="stat owe"><span>Pendiente</span><b>${$$(pendiente)}</b></div></div>
+    <h2 class="sec-t">Deudas por categoría</h2>${cats}
+    <h2 class="sec-t">Ventas y gastos del período</h2><div class="stats"><div class="stat"><span>Ventas POS</span><b>${$$(ventaTotal)}</b></div><div class="stat owe"><span>Gastos</span><b>${$$(gastoTotal)}</b></div><div class="stat"><span>Resultado simple</span><b>${$$(ventaTotal-gastoTotal)}</b></div></div>
+    <p class="hint">El resultado simple resta gastos a las ventas registradas; no equivale a una utilidad contable ni descuenta el costo de mercancía.</p>
+    <h2 class="sec-t">Ganancia potencial del inventario</h2><div class="card">${invHTML}</div>
     <h2 class="sec-t">Clientes con más deuda</h2><div class="card">${topHTML}</div>`;
 }
 
