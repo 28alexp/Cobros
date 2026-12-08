@@ -860,6 +860,7 @@ function nuevaVenta(){
     <div class="pos-total-row"><span>Subtotal</span><b id="pos-subtotal">$0.00</b></div>
     <label>Descuento</label><div class="row pos-discount"><input id="pos-descuento" type="number" min="0" step=".01" value="0" oninput="renderCarritoPOS()" aria-label="Descuento"><select id="pos-tipo-desc" onchange="renderCarritoPOS()" aria-label="Tipo de descuento"><option value="monto">Monto ($)</option><option value="porcentaje">Porcentaje (%)</option></select></div>
     <div class="pos-total-row grand"><span>Total</span><b id="pos-total">$0.00</b></div>
+    <div class="pos-total-row"><span>Equivalente en bolívares</span><b id="pos-total-bs">${TASA?BS(0):'Tasa no disponible'}</b></div>
    </div>
    <label>Tipo de venta</label><select id="pos-tipo" onchange="actualizarPagoPOS()"><option value="contado">Contado</option><option value="credito">A crédito / abono</option></select>
    <div id="pos-pago"></div>
@@ -874,7 +875,7 @@ function filtrarProductosPOS(){
  const el=$('#pos-catalogo');if(!el)return;
  el.innerHTML=ps.map(p=>`<button class="pos-product" ${Number(p.stock)<=0?'disabled':''} onclick="agregarAlCarritoPOS('${p.id}')">
   <span><b>${esc(p.nombre)}</b><small>${esc(INV_CAT[p.cat]||p.cat||'Producto')} · Stock: ${p.stock}</small></span>
-  <span class="pos-product-price">${$$(p.precio)}<small>${p.stock>0?'＋ Agregar':'Agotado'}</small></span>
+  <span class="pos-product-price">${$$(p.precio)}${TASA?`<small style="color:var(--muted)">${BS(p.precio)}</small>`:''}<small>${p.stock>0?'＋ Agregar':'Agotado'}</small></span>
  </button>`).join('')||'<div class="dashboard-empty">No encontramos productos.</div>';
 }
 function agregarAlCarritoPOS(id){
@@ -892,7 +893,7 @@ function cambiarCantidadPOS(id,delta){
 }
 function cambiarPrecioPOS(id,v){const x=carritoVenta.find(a=>a.productoId===id);if(!x)return;const n=Number(v);if(!Number.isFinite(n)||n<0)return;x.precio=n;
  const ln=document.querySelector(`.pos-line[data-id="${id}"]`);
- if(ln){const cu=ln.querySelector('.pos-cu'),lt=ln.querySelector('.pos-lt');if(cu)cu.textContent=`${$$(x.precio)} c/u`;if(lt)lt.textContent=$$(x.cantidad*x.precio);}
+ if(ln){const cu=ln.querySelector('.pos-cu'),lt=ln.querySelector('.pos-lt');if(cu)cu.textContent=`${$$(x.precio)} c/u${TASA?' · '+BS(x.precio):''}`;if(lt)lt.textContent=$$(x.cantidad*x.precio);}
  renderTotalesPOS();}
 function quitarLineaPOS(id){carritoVenta=carritoVenta.filter(x=>x.productoId!==id);renderCarritoPOS();}
 function totalesPOS(){
@@ -901,13 +902,13 @@ function totalesPOS(){
  const desc=$('#pos-tipo-desc')?.value==='porcentaje'?subtotal*Math.min(raw,100)/100:Math.min(raw,subtotal);
  return {subtotal,descuento:desc,total:Math.max(0,subtotal-desc)};
 }
-function renderTotalesPOS(){const t=totalesPOS();if($('#pos-subtotal'))$('#pos-subtotal').textContent=$$(t.subtotal);if($('#pos-total'))$('#pos-total').textContent=$$(t.total);}
+function renderTotalesPOS(){const t=totalesPOS();if($('#pos-subtotal'))$('#pos-subtotal').textContent=$$(t.subtotal);if($('#pos-total'))$('#pos-total').textContent=$$(t.total);if($('#pos-total-bs'))$('#pos-total-bs').textContent=TASA?BS(t.total):'Tasa no disponible';}
 function renderCarritoPOS(){
  const el=$('#pos-lineas');if(!el)return;
  const unidades=carritoVenta.reduce((a,x)=>a+x.cantidad,0);
  $('#pos-count').textContent=`${unidades} ${unidades===1?'artículo':'artículos'}`;
  el.innerHTML=carritoVenta.map(x=>`<div class="pos-line" data-id="${x.productoId}">
-  <div class="pos-line-info"><b>${esc(x.nombre)}</b><small class="pos-cu">${$$(x.precio)} c/u</small>
+  <div class="pos-line-info"><b>${esc(x.nombre)}</b><small class="pos-cu">${$$(x.precio)} c/u${TASA?' · '+BS(x.precio):''}</small>
    <div class="pos-qty"><button onclick="cambiarCantidadPOS('${x.productoId}',-1)" aria-label="Restar">−</button><b>${x.cantidad}</b><button onclick="cambiarCantidadPOS('${x.productoId}',1)" aria-label="Sumar">+</button><button class="pos-remove" onclick="quitarLineaPOS('${x.productoId}')">Quitar</button></div>
   </div>
   <div class="pos-line-right"><b class="pos-lt">${$$(x.cantidad*x.precio)}</b><label>Precio unitario</label><input type="number" min="0" step=".01" value="${x.precio}" onchange="cambiarPrecioPOS('${x.productoId}',this.value)"></div>
@@ -963,12 +964,12 @@ function anularVenta(id){
 }
 function renderVentas(){
  const list=DB.ventas.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)),activas=list.filter(v=>!v.anulada),tot=activas.reduce((s,v)=>s+v.total,0),pend=activas.reduce((s,v)=>s+v.pendiente,0);
- $('#vista').innerHTML=`<div class="bar"><button class="btn" onclick="nuevaVenta()">+ Nueva venta</button></div><div class="stats"><div class="stat"><span>Ventas activas</span><b>${activas.length}</b></div><div class="stat"><span>Vendido</span><b>${$$(tot)}</b></div><div class="stat owe"><span>Pendiente ventas a crédito</span><b>${$$(pend)}</b></div></div><div class="card">${list.map(v=>`<button class="rowc" onclick="verVenta('${v.id}')"><span class="who"><span><span class="n">${esc(v.producto||((v.items||[]).map(x=>x.nombre).join(', ')))} · ${$$(v.total)}</span><br><span class="m">${fechaCorta(v.fecha)} · ${esc(v.cliente||'Venta mostrador')} · ${v.tipo==='contado'?'Contado':'Crédito'}${v.descuento>0?' · Descuento '+$$(v.descuento):''}</span></span></span><span class="amt num">${$$(v.total)}<small>${v.anulada?'ANULADA':v.pendiente>0?'Pendiente '+$$(v.pendiente):'Pagado'}</small></span></button>`).join('')||'<div class="empty">No hay ventas registradas todavía.</div>'}</div>`;
+ $('#vista').innerHTML=`<div class="bar"><button class="btn" onclick="nuevaVenta()">+ Nueva venta</button></div><div class="stats"><div class="stat"><span>Ventas activas</span><b>${activas.length}</b></div><div class="stat"><span>Vendido</span><b>${$$(tot)}</b><span class="bs num">${BS(tot)}</span></div><div class="stat owe"><span>Pendiente ventas a crédito</span><b>${$$(pend)}</b><span class="bs num">${BS(pend)}</span></div></div><div class="card">${list.map(v=>`<button class="rowc" onclick="verVenta('${v.id}')"><span class="who"><span><span class="n">${esc(v.producto||((v.items||[]).map(x=>x.nombre).join(', ')))} · ${$$(v.total)}</span><br><span class="m">${fechaCorta(v.fecha)} · ${esc(v.cliente||'Venta mostrador')} · ${v.tipo==='contado'?'Contado':'Crédito'}${v.descuento>0?' · Descuento '+$$(v.descuento):''}</span></span></span><span class="amt num">${$$(v.total)}<small>${BS(v.total)}</small><small>${v.anulada?'ANULADA':v.pendiente>0?'Pendiente '+$$(v.pendiente)+(TASA?' · '+BS(v.pendiente):''):'Pagado'}</small></span></button>`).join('')||'<div class="empty">No hay ventas registradas todavía.</div>'}</div>`;
 }
 function verVenta(id){
  const v=DB.ventas.find(x=>x.id===id);if(!v)return;
- const lineas=(v.items||[]).map(x=>`<div class="rowc" style="cursor:default"><span>${esc(x.nombre)}<small class="m" style="display:block">${x.cantidad} × ${$$(x.precio)}</small></span><b class="num">${$$(x.subtotal??x.cantidad*x.precio)}</b></div>`).join('')||`<div class="rowc"><span>${esc(v.producto||'Producto')}</span><b>${$$(v.total)}</b></div>`;
- abrirModal(`<h2>Detalle de venta #${esc(String(v.id).toUpperCase())}</h2><p class="hint">${fechaCorta(v.fecha)} · ${esc(v.cliente||'Venta mostrador')}${v.anulada?' · VENTA ANULADA':''}</p><div class="card">${lineas}</div><div class="row" style="justify-content:space-between;margin-top:14px"><span>Subtotal</span><b>${$$(v.subtotal??v.total)}</b></div><div class="row" style="justify-content:space-between"><span>Descuento</span><b>${$$(v.descuento||0)}</b></div><div class="row" style="justify-content:space-between;font-size:1.1rem;margin-top:8px"><b>Total</b><b>${$$(v.total)}</b></div><div class="row" style="justify-content:space-between"><span>Pagado</span><b>${$$(v.pagado||0)}</b></div><div class="row" style="justify-content:space-between"><span>Pendiente</span><b class="late">${$$(v.pendiente||0)}</b></div><div class="row" style="margin-top:16px"><button class="btn ghost" onclick="cerrar()">Cerrar</button>${!v.anulada?`<button class="btn danger" onclick="anularVenta('${v.id}')">Anular venta</button>`:''}</div>`);
+ const lineas=(v.items||[]).map(x=>`<div class="rowc" style="cursor:default"><span>${esc(x.nombre)}<small class="m" style="display:block">${x.cantidad} × ${$$(x.precio)} <span class="num">${BS(x.precio)}</span></small></span><span class="amt num">${$$(x.subtotal??x.cantidad*x.precio)}<small>${BS(x.subtotal??x.cantidad*x.precio)}</small></span></div>`).join('')||`<div class="rowc"><span>${esc(v.producto||'Producto')}</span><b>${$$(v.total)}</b></div>`;
+ abrirModal(`<h2>Detalle de venta #${esc(String(v.id).toUpperCase())}</h2><p class="hint">${fechaCorta(v.fecha)} · ${esc(v.cliente||'Venta mostrador')}${v.anulada?' · VENTA ANULADA':''}</p><div class="card">${lineas}</div><div class="row" style="justify-content:space-between;margin-top:14px"><span>Subtotal</span><b>${$$(v.subtotal??v.total)}</b></div><div class="row" style="justify-content:space-between"><span>Descuento</span><b>${$$(v.descuento||0)}</b></div><div class="row" style="justify-content:space-between;font-size:1.1rem;margin-top:8px"><b>Total</b><b>${$$(v.total)}</b></div>${TASA?`<div class="row num" style="justify-content:flex-end;color:var(--muted);font-size:.85rem">${BS(v.total)}</div>`:''}<div class="row" style="justify-content:space-between"><span>Pagado</span><b>${$$(v.pagado||0)}</b></div><div class="row" style="justify-content:space-between"><span>Pendiente</span><b class="late">${$$(v.pendiente||0)}</b></div>${TASA&&v.pendiente>0?`<div class="row num" style="justify-content:flex-end;color:var(--muted);font-size:.85rem">${BS(v.pendiente)}</div>`:''}<div class="row" style="margin-top:16px"><button class="btn ghost" onclick="cerrar()">Cerrar</button>${!v.anulada?`<button class="btn danger" onclick="anularVenta('${v.id}')">Anular venta</button>`:''}</div>`);
 }
 function renderCaja(){
  const mes=hoy().slice(0,7),m=DB.movimientosCaja.filter(x=>x.fecha.startsWith(mes)).sort((a,b)=>b.fecha.localeCompare(a.fecha)),ing=m.filter(x=>x.tipo==='ingreso'||x.tipo==='entrada').reduce((s,x)=>s+x.monto,0),out=m.filter(x=>x.tipo==='egreso').reduce((s,x)=>s+x.monto,0);
