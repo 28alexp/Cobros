@@ -237,6 +237,41 @@ header.top{background:transparent;color:var(--ink);border:0;border-radius:0;padd
 .status-dot.warn{background:#D9534F;box-shadow:0 0 0 4px #FCE9E8}
 .status-dot.pending{background:#D49A32;box-shadow:0 0 0 3px rgba(212,154,50,.12)}
 .dot2.due{background:#8B5CF6}
+
+/* ===== Impresión ===== */
+#print-area{display:none}
+label.pr-chk{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-size:.88rem;font-weight:500;cursor:pointer}
+.pr-chk input{width:auto;margin:0;accent-color:var(--accent)}
+.pr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 14px;margin-top:8px}
+.pr-sec{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:.84rem;font-weight:700;color:var(--accent)}
+.pr-resumen{margin-top:16px;padding:11px 13px;background:#EAF0F8;border-radius:10px;font-size:.86rem;font-weight:600;color:var(--accent);min-height:42px}
+@media(max-width:480px){.pr-grid{grid-template-columns:1fr}}
+@media print{
+  html,body{background:#fff!important;min-height:0!important}
+  #app,#modal,.toast{display:none!important}
+  #print-area{display:block!important;color:#000;font:10.5pt/1.35 "Inter",system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print-area .r{text-align:right}#print-area .c{text-align:center}
+  .pr-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px}
+  .pr-head h1{font:800 17pt "Manrope",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+  .pr-mut{color:#555;font-size:9pt}
+  .pr-filtros{font-size:9pt;color:#333;margin-bottom:10px}
+  .pr-t{width:100%;border-collapse:collapse;font-size:9.5pt}
+  .pr-t th{text-align:left;border-bottom:1.5px solid #000;padding:4px 6px;font-weight:700;font-size:8pt;text-transform:uppercase;letter-spacing:.04em}
+  .pr-t th.r{text-align:right}.pr-t th.c{text-align:center}
+  .pr-t td{padding:4px 6px;border-bottom:1px solid #ddd;vertical-align:top}
+  .pr-t td.r{white-space:nowrap}
+  .pr-t thead{display:table-header-group}
+  .pr-t tr{break-inside:avoid;page-break-inside:avoid}
+  .pr-g td{background:#E9E9E9!important;font-weight:800;border-bottom:1px solid #999;padding:5px 6px}
+  .pr-cli td{font-weight:700;border-bottom:0;padding-top:7px}
+  .pr-d td{color:#333;font-size:9pt;border-bottom:1px dotted #ccc}
+  .pr-sub td{font-weight:700;border-top:1px solid #000;border-bottom:0}
+  .pr-tot td{font-weight:800;font-size:11pt;border-top:2px solid #000;border-bottom:0;padding-top:6px}
+  .pr-anul td{color:#888;text-decoration:line-through}
+  .pr-low td:first-child{font-weight:700}
+  .pr-blank{border:1px solid #888;min-width:70px;height:16px}
+  .pr-nota{margin-top:8px;font-size:8.5pt;color:#555}
+}
 </style>
 </head>
 <body>
@@ -258,6 +293,7 @@ header.top{background:transparent;color:var(--ink);border:0;border-radius:0;padd
     </nav>
     <div class="sidebar-bottom">
       <div class="side-label">PREFERENCIAS</div>
+      <button class="side-setting" style="margin-bottom:6px" onclick="abrirImprimir()"><span class="nav-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v7H7z"/></svg></span>Imprimir</button>
       <button class="side-setting" onclick="irTab('ajustes')"><span class="nav-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.6 2.7-.2-.1a1.7 1.7 0 0 0-1.9.2 1.7 1.7 0 0 0-.8 1.5v.2h-3.2v-.2a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.2l-.2.1-1.6-2.7.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6v-3h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.6-2.7.2.1a1.7 1.7 0 0 0 1.9-.2 1.7 1.7 0 0 0 .8-1.5V5h3.2v.2a1.7 1.7 0 0 0 1.1 1.6 1.7 1.7 0 0 0 1.8-.2l.2-.1 1.6 2.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2v3h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Configuración</button>
       <div class="side-note"><span class="status-dot" id="sync-dot"></span><span id="sync-label">Conectando…<br><small>Almacenamiento en la nube</small></span></div>
     </div>
@@ -273,6 +309,8 @@ header.top{background:transparent;color:var(--ink);border:0;border-radius:0;padd
   </section>
 </div>
 
+<div id="print-area" aria-hidden="true"></div>
+<style id="print-style">@page{size:letter portrait;margin:12mm}</style>
 <div id="modal" onclick="if(event.target===this && LISTO)cerrar()"></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -568,6 +606,7 @@ function renderCobros(){
       <input class="search" id="q" type="search" placeholder="Buscar cliente" value="${esc(raw)}" oninput="renderCobros()" aria-label="Buscar cliente">
       ${seg}
       <button class="btn sm" onclick="nuevoCliente()">+ Cliente</button>
+      <button class="btn ghost sm" onclick="abrirImprimir('cobros')">Imprimir</button>
     </div>
     <div class="card">${DB.clientes.length?(filas||'<div class="empty">Nadie en esta vista.</div>'):'<div class="empty">Todavía no tienes clientes.<br>Toca <b>+ Cliente</b> para empezar.</div>'}</div>`;
   if(foco){ const i=$('#q'); i.focus(); i.setSelectionRange(pos,pos); }
@@ -795,6 +834,7 @@ function renderInventario(){
       <button class="btn" onclick="nuevoProducto()">+ Producto</button>
       <button class="btn ghost" onclick="venderProducto()">Registrar venta</button>
       <button class="btn ghost" onclick="entradaStock()">+ Sumar stock</button>
+      <button class="btn ghost" onclick="abrirImprimir('inventario')">Imprimir</button>
     </div>
     <div class="card">${items.length?filas:'<div class="empty">Aún no tienes productos.<br>Agrega lo que vendes: jabones, lavaplatos, hojas, cartulinas.</div>'}</div>
     ${items.length?`<p class="hint" style="margin-top:12px">Valor del inventario a costo: <b class="num">${$$(vale)}</b> <span class="num">${BS(vale)}</span></p>`:''}`;
@@ -964,7 +1004,7 @@ function anularVenta(id){
 }
 function renderVentas(){
  const list=DB.ventas.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)),activas=list.filter(v=>!v.anulada),tot=activas.reduce((s,v)=>s+v.total,0),pend=activas.reduce((s,v)=>s+v.pendiente,0);
- $('#vista').innerHTML=`<div class="bar"><button class="btn" onclick="nuevaVenta()">+ Nueva venta</button></div><div class="stats"><div class="stat"><span>Ventas activas</span><b>${activas.length}</b></div><div class="stat"><span>Vendido</span><b>${$$(tot)}</b><span class="bs num">${BS(tot)}</span></div><div class="stat owe"><span>Pendiente ventas a crédito</span><b>${$$(pend)}</b><span class="bs num">${BS(pend)}</span></div></div><div class="card">${list.map(v=>`<button class="rowc" onclick="verVenta('${v.id}')"><span class="who"><span><span class="n">${esc(v.producto||((v.items||[]).map(x=>x.nombre).join(', ')))} · ${$$(v.total)}</span><br><span class="m">${fechaCorta(v.fecha)} · ${esc(v.cliente||'Venta mostrador')} · ${v.tipo==='contado'?'Contado':'Crédito'}${v.descuento>0?' · Descuento '+$$(v.descuento):''}</span></span></span><span class="amt num">${$$(v.total)}<small>${BS(v.total)}</small><small>${v.anulada?'ANULADA':v.pendiente>0?'Pendiente '+$$(v.pendiente)+(TASA?' · '+BS(v.pendiente):''):'Pagado'}</small></span></button>`).join('')||'<div class="empty">No hay ventas registradas todavía.</div>'}</div>`;
+ $('#vista').innerHTML=`<div class="bar"><button class="btn" onclick="nuevaVenta()">+ Nueva venta</button><button class="btn ghost" onclick="abrirImprimir('ventas')">Imprimir</button></div><div class="stats"><div class="stat"><span>Ventas activas</span><b>${activas.length}</b></div><div class="stat"><span>Vendido</span><b>${$$(tot)}</b><span class="bs num">${BS(tot)}</span></div><div class="stat owe"><span>Pendiente ventas a crédito</span><b>${$$(pend)}</b><span class="bs num">${BS(pend)}</span></div></div><div class="card">${list.map(v=>`<button class="rowc" onclick="verVenta('${v.id}')"><span class="who"><span><span class="n">${esc(v.producto||((v.items||[]).map(x=>x.nombre).join(', ')))} · ${$$(v.total)}</span><br><span class="m">${fechaCorta(v.fecha)} · ${esc(v.cliente||'Venta mostrador')} · ${v.tipo==='contado'?'Contado':'Crédito'}${v.descuento>0?' · Descuento '+$$(v.descuento):''}</span></span></span><span class="amt num">${$$(v.total)}<small>${BS(v.total)}</small><small>${v.anulada?'ANULADA':v.pendiente>0?'Pendiente '+$$(v.pendiente)+(TASA?' · '+BS(v.pendiente):''):'Pagado'}</small></span></button>`).join('')||'<div class="empty">No hay ventas registradas todavía.</div>'}</div>`;
 }
 function verVenta(id){
  const v=DB.ventas.find(x=>x.id===id);if(!v)return;
@@ -973,13 +1013,13 @@ function verVenta(id){
 }
 function renderCaja(){
  const mes=hoy().slice(0,7),m=DB.movimientosCaja.filter(x=>x.fecha.startsWith(mes)).sort((a,b)=>b.fecha.localeCompare(a.fecha)),ing=m.filter(x=>x.tipo==='ingreso'||x.tipo==='entrada').reduce((s,x)=>s+x.monto,0),out=m.filter(x=>x.tipo==='egreso').reduce((s,x)=>s+x.monto,0);
- $('#vista').innerHTML=`<div class="stats"><div class="stat"><span>Entradas del mes</span><b>${$$(ing)}</b></div><div class="stat owe"><span>Salidas del mes</span><b>${$$(out)}</b></div><div class="stat"><span>Balance neto</span><b>${$$(ing-out)}</b></div></div><div class="bar"><button class="btn" onclick="nuevoGasto()">+ Registrar salida</button></div><div class="card">${m.map(x=>`<div class="rowc"><span class="who"><span><span class="n">${esc(x.descripcion)}</span><br><span class="m">${fechaCorta(x.fecha)} · ${esc(x.metodo||x.origen||'')}</span></span></span><span class="amt num ${x.tipo==='egreso'?'owe':'ok'}">${x.tipo==='egreso'?'-':''}${$$(x.monto)}</span></div>`).join('')||'<div class="empty">Sin movimientos de caja en este mes.</div>'}</div>`;
+ $('#vista').innerHTML=`<div class="stats"><div class="stat"><span>Entradas del mes</span><b>${$$(ing)}</b></div><div class="stat owe"><span>Salidas del mes</span><b>${$$(out)}</b></div><div class="stat"><span>Balance neto</span><b>${$$(ing-out)}</b></div></div><div class="bar"><button class="btn" onclick="nuevoGasto()">+ Registrar salida</button><button class="btn ghost" onclick="abrirImprimir('caja')">Imprimir</button></div><div class="card">${m.map(x=>`<div class="rowc"><span class="who"><span><span class="n">${esc(x.descripcion)}</span><br><span class="m">${fechaCorta(x.fecha)} · ${esc(x.metodo||x.origen||'')}</span></span></span><span class="amt num ${x.tipo==='egreso'?'owe':'ok'}">${x.tipo==='egreso'?'-':''}${$$(x.monto)}</span></div>`).join('')||'<div class="empty">Sin movimientos de caja en este mes.</div>'}</div>`;
 }
 function renderGastos(){
  const qi=$('#gasto-q'),raw=qi?.value||'',foco=!!qi&&document.activeElement===qi,pos=qi?.selectionStart??raw.length;
  const q=raw.trim().toLowerCase();
  const todos=DB.gastos.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)),list=todos.filter(g=>(g.descripcion+' '+g.cat).toLowerCase().includes(q)),sum=todos.filter(g=>g.fecha.startsWith(hoy().slice(0,7))).reduce((s,g)=>s+g.monto,0);
- $('#vista').innerHTML=`<div class="stats"><div class="stat owe"><span>Gastos este mes</span><b>${$$(sum)}</b></div><div class="stat"><span>Registros</span><b>${todos.length}</b></div><div class="stat"><span>Categorías</span><b>${new Set(todos.map(g=>g.cat)).size}</b></div></div><div class="bar"><button class="btn" onclick="nuevoGasto()">+ Registrar gasto</button><input class="search" id="gasto-q" placeholder="Buscar gasto o categoría" value="${esc(raw)}" oninput="renderGastos()"></div><div class="card">${list.map(g=>`<div class="rowc"><span class="who"><span><span class="n">${esc(g.descripcion)}</span><br><span class="m">${esc(g.cat)} · ${fechaCorta(g.fecha)} · ${esc(g.metodo)}</span></span></span><span class="amt owe num">${$$(g.monto)}<small><button class="panel-link" onclick="eliminarGasto('${g.id}')">Eliminar</button></small></span></div>`).join('')||'<div class="empty">No hay gastos que coincidan con la búsqueda.</div>'}</div>`;
+ $('#vista').innerHTML=`<div class="stats"><div class="stat owe"><span>Gastos este mes</span><b>${$$(sum)}</b></div><div class="stat"><span>Registros</span><b>${todos.length}</b></div><div class="stat"><span>Categorías</span><b>${new Set(todos.map(g=>g.cat)).size}</b></div></div><div class="bar"><button class="btn" onclick="nuevoGasto()">+ Registrar gasto</button><button class="btn ghost" onclick="abrirImprimir('gastos')">Imprimir</button><input class="search" id="gasto-q" placeholder="Buscar gasto o categoría" value="${esc(raw)}" oninput="renderGastos()"></div><div class="card">${list.map(g=>`<div class="rowc"><span class="who"><span><span class="n">${esc(g.descripcion)}</span><br><span class="m">${esc(g.cat)} · ${fechaCorta(g.fecha)} · ${esc(g.metodo)}</span></span></span><span class="amt owe num">${$$(g.monto)}<small><button class="panel-link" onclick="eliminarGasto('${g.id}')">Eliminar</button></small></span></div>`).join('')||'<div class="empty">No hay gastos que coincidan con la búsqueda.</div>'}</div>`;
  if(foco){const i=$('#gasto-q');i.focus();i.setSelectionRange(pos,pos);}
 }
 function nuevoGasto(){abrirModal(`<h2>Registrar gasto</h2><label>Descripción</label><input id="gd" placeholder="Ej. compra de mercancía o transporte"><label>Categoría</label><select id="gc"><option>Mercancía</option><option>Transporte</option><option>Servicios</option><option>Alquiler</option><option>Materiales</option><option>Otros</option></select><div class="row" style="gap:10px"><div style="flex:1"><label>Monto ($)</label><input id="gm" type="number" min=".01" step=".01"></div><div style="flex:1"><label>Fecha</label><input id="gf" type="date" value="${hoy()}"></div></div><label>Forma de pago</label><select id="gmet"><option>Efectivo</option><option>Transferencia</option><option>Pago móvil</option><option>Otro</option></select><div class="row" style="margin-top:18px"><button class="btn" onclick="guardarGasto()">Guardar</button><button class="btn ghost" onclick="cerrar()">Cancelar</button></div>`);}
@@ -1116,6 +1156,197 @@ function abrirModal(html){
   $('#modal').style.display='flex';
 }
 function cerrar(){ $('#modal').style.display='none'; }
+
+// ===== IMPRESIÓN (hoja carta, con opciones) =====
+const PRINT_TIPOS={cobros:'Clientes que deben (cobros)',ventas:'Ventas',inventario:'Inventario',gastos:'Gastos',caja:'Caja (movimientos)'};
+let PR={tipo:'cobros'};
+const pbs=n=>TASA?'Bs '+((Number(n)||0)*TASA.usd).toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+const enRango=(f,d,h)=>{f=f||'';return (!d||f>=d)&&(!h||f<=h);};
+const rangoTxt=(d,h)=>d&&h?`Del ${fechaCorta(d)} al ${fechaCorta(h)}`:d?`Desde el ${fechaCorta(d)}`:h?`Hasta el ${fechaCorta(h)}`:'Todas las fechas';
+const prChk=(id,label,on=true,cls='')=>`<label class="pr-chk"><input type="checkbox" id="${id}" class="${cls}" ${on?'checked':''} onchange="prActualizar()"> ${label}</label>`;
+const prCatGrid=(obj,pref,sel)=>`<div class="pr-sec"><span>Categorías</span><span><button class="panel-link" onclick="prMarcar(true)">Todas</button> <button class="panel-link" onclick="prMarcar(false)">Ninguna</button></span></div><div class="pr-grid">${Object.entries(obj).map(([k,v])=>prChk(pref+k,esc(v),sel.includes(k),'prc')).join('')}</div>`;
+const prSel=(id,opts,val)=>`<select id="${id}" onchange="prActualizar()">${opts.map(([k,v])=>`<option value="${k}" ${k===val?'selected':''}>${v}</option>`).join('')}</select>`;
+const prRangoHTML=(p,d,h)=>`<div class="pr-sec"><span>Fechas</span><span><button class="panel-link" onclick="prRango('${p}','hoy')">Hoy</button> <button class="panel-link" onclick="prRango('${p}','mes')">Este mes</button> <button class="panel-link" onclick="prRango('${p}','mespas')">Mes pasado</button> <button class="panel-link" onclick="prRango('${p}','todo')">Todo</button></span></div><div class="row" style="flex-wrap:nowrap;gap:10px"><div style="flex:1"><label style="margin-top:4px">Desde</label><input type="date" id="${p}-desde" value="${d}" onchange="prActualizar()"></div><div style="flex:1"><label style="margin-top:4px">Hasta</label><input type="date" id="${p}-hasta" value="${h}" onchange="prActualizar()"></div></div>`;
+const prMesIni=()=>hoy().slice(0,7)+'-01';
+
+function prMarcar(v){document.querySelectorAll('#pr-opts .prc').forEach(i=>i.checked=v);prActualizar();}
+function prRango(p,modo){
+  const d=$('#'+p+'-desde'),h=$('#'+p+'-hasta'),n=new Date(),y=n.getFullYear(),m=n.getMonth(),f=x=>x.toLocaleDateString('en-CA');
+  if(modo==='hoy'){d.value=h.value=hoy();}
+  else if(modo==='mes'){d.value=prMesIni();h.value='';}
+  else if(modo==='mespas'){d.value=f(new Date(y,m-1,1));h.value=f(new Date(y,m,0));}
+  else{d.value='';h.value='';}
+  prActualizar();
+}
+
+function abrirImprimir(tipo){
+  PR.tipo=tipo&&PRINT_TIPOS[tipo]?tipo:'cobros';
+  abrirModal(`<h2>Imprimir</h2><p class="hint">Hoja tamaño carta. Elige qué quieres que aparezca en la hoja.</p>
+    <label>¿Qué quieres imprimir?</label>
+    ${prSel('pr-tipo',Object.entries(PRINT_TIPOS),PR.tipo).replace('onchange="prActualizar()"','onchange="PR.tipo=this.value;prOpciones()"')}
+    <div id="pr-opts"></div>
+    <label>Orientación de la hoja</label>
+    <select id="pr-orient"><option value="portrait">Vertical</option><option value="landscape">Horizontal (más columnas)</option></select>
+    <div class="pr-resumen" id="pr-resumen"></div>
+    <div class="row" style="margin-top:18px"><button class="btn" onclick="prImprimir()">Imprimir</button><button class="btn ghost" onclick="cerrar()">Cerrar</button></div>`);
+  prOpciones();
+}
+
+function prOpciones(){
+  const t=PR.tipo; let h='';
+  if(t==='cobros'){
+    const sel=filtro==='todos'?Object.keys(CAT):[filtro];
+    h=`${prCatGrid(CAT,'pc-',sel)}
+      <label>Clientes a incluir</label>${prSel('pc-mostrar',[['deuda','Solo los que deben'],['todos','Todos (incluye los que están al día)']],'deuda')}
+      <label>Nivel de detalle</label>${prSel('pc-det',[['res','Resumen: un renglón por cliente'],['det','Detallado: cada cuenta de cada cliente']],'res')}
+      <label>Orden</label>${prSel('pc-orden',[['mayor','Mayor deuda primero'],['nombre','Por nombre (A–Z)'],['antigua','Deuda más antigua primero']],'mayor')}
+      <div class="pr-sec"><span>Opciones</span></div><div class="pr-grid">
+        ${prChk('pc-grupo','Separar por categoría (con subtotales)',true)}
+        ${prChk('pc-venc','Solo cuentas vencidas',false)}
+        ${prChk('pc-tel','Mostrar teléfono',true)}
+        ${TASA?prChk('pc-bs','Mostrar saldo en Bs',false):''}
+      </div>`;
+  }else if(t==='ventas'){
+    h=`${prRangoHTML('pv',prMesIni(),'')}
+      <label>Tipo de venta</label>${prSel('pv-tipo',[['todas','Todas'],['contado','Solo contado'],['credito','Solo a crédito']],'todas')}
+      <div class="pr-sec"><span>Opciones</span></div><div class="pr-grid">
+        ${prChk('pv-items','Mostrar productos vendidos',true)}
+        ${prChk('pv-pend','Solo con saldo pendiente',false)}
+        ${prChk('pv-anul','Incluir ventas anuladas',false)}
+      </div>`;
+  }else if(t==='inventario'){
+    h=`${prCatGrid(INV_CAT,'pi-',Object.keys(INV_CAT))}
+      <div class="pr-sec"><span>Columnas y opciones</span></div><div class="pr-grid">
+        ${prChk('pi-costo','Costo',true)}${prChk('pi-precio','Precio de venta',true)}
+        ${prChk('pi-valor','Valor en stock (a costo)',true)}${prChk('pi-conteo','Casilla para conteo físico',false)}
+        ${prChk('pi-bajo','Solo stock bajo',false)}${prChk('pi-grupo','Separar por categoría',true)}
+      </div>`;
+  }else if(t==='gastos'){
+    const cats=[...new Set(['Mercancía','Transporte','Servicios','Alquiler','Materiales','Otros',...DB.gastos.map(g=>g.cat).filter(Boolean)])];
+    h=`${prRangoHTML('pg',prMesIni(),'')}
+      <div class="pr-sec"><span>Categorías de gasto</span><span><button class="panel-link" onclick="prMarcar(true)">Todas</button> <button class="panel-link" onclick="prMarcar(false)">Ninguna</button></span></div>
+      <div class="pr-grid">${cats.map(c=>`<label class="pr-chk"><input type="checkbox" class="prc pg-cat" value="${esc(c)}" checked onchange="prActualizar()"> ${esc(c)}</label>`).join('')}</div>
+      <div class="pr-sec"><span>Opciones</span></div><div class="pr-grid">${prChk('pg-grupo','Separar por categoría (con subtotales)',false)}</div>`;
+  }else if(t==='caja'){
+    h=`${prRangoHTML('pk',prMesIni(),'')}
+      <label>Movimientos</label>${prSel('pk-tipo',[['todos','Entradas y salidas'],['ingreso','Solo entradas'],['egreso','Solo salidas']],'todos')}`;
+  }
+  $('#pr-opts').innerHTML=h; prActualizar();
+}
+
+function prTable(cols,rows){
+  return `<table class="pr-t"><thead><tr>${cols.map(c=>`<th class="${c.a||''}">${c.t}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>r.h!==undefined?`<tr class="pr-g"><td colspan="${cols.length}">${r.h}</td></tr>`:`<tr class="${r.cls||''}">${cols.map(c=>`<td class="${c.a||''}">${r.m[c.k]??''}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+const prR=(m,cls='')=>({m,cls});
+
+function prCobros(){
+  const sel=Object.keys(CAT).filter(k=>$('#pc-'+k)?.checked);
+  if(!sel.length) return {error:'Marca al menos una categoría'};
+  const soloDeuda=$('#pc-mostrar').value==='deuda',soloVenc=$('#pc-venc').checked,det=$('#pc-det').value==='det',grupo=$('#pc-grupo').checked,tel=$('#pc-tel').checked,bs=!!$('#pc-bs')?.checked,orden=$('#pc-orden').value,h=hoy();
+  const items=DB.clientes.filter(c=>sel.includes(c.cat)).map(c=>{
+    let ds=c.deudas.slice();
+    if(soloVenc) ds=ds.filter(d=>saldoDeuda(d)>0&&d.vence&&d.vence<h);
+    else if(soloDeuda) ds=ds.filter(d=>saldoDeuda(d)>0);
+    const s=ds.reduce((a,d)=>a+saldoDeuda(d),0);
+    const antigua=ds.filter(d=>saldoDeuda(d)>0).map(d=>d.fecha).sort()[0]||'';
+    return {c,ds,s,antigua};
+  }).filter(x=>(soloDeuda||soloVenc)?x.s>0:true);
+  items.sort((a,b)=>orden==='nombre'?a.c.nombre.localeCompare(b.c.nombre):orden==='antigua'?((a.antigua||'9999').localeCompare(b.antigua||'9999')||a.c.nombre.localeCompare(b.c.nombre)):(b.s-a.s||a.c.nombre.localeCompare(b.c.nombre)));
+  const cols=(det?[{k:'cli',t:'Cliente / concepto'},{k:'fecha',t:'Fecha'},{k:'vence',t:'Vence'},{k:'monto',t:'Monto',a:'r'},{k:'abon',t:'Abonado',a:'r'},{k:'saldo',t:'Saldo',a:'r'}]
+    :[{k:'cli',t:'Cliente'},tel?{k:'tel',t:'Teléfono'}:null,grupo?null:{k:'cat',t:'Categoría'},{k:'n',t:'Cuentas',a:'c'},{k:'desde',t:'Deuda más antigua'},{k:'saldo',t:'Saldo',a:'r'}]).filter(Boolean);
+  if(bs) cols.push({k:'bs',t:'Saldo en Bs',a:'r'});
+  const fila=x=>{
+    const m={saldo:x.s>0?$$(x.s):'Al día',bs:x.s>0?pbs(x.s):''};
+    if(det){
+      m.cli=`${esc(x.c.nombre)}${tel&&x.c.tel?' · '+esc(x.c.tel):''}${grupo?'':` <span class="pr-mut">(${esc(CAT[x.c.cat]||'')})</span>`}`;
+      return [prR(m,'pr-cli'),...x.ds.map(d=>{const p=saldoDeuda(d);return prR({cli:'&nbsp;&nbsp;&nbsp;'+esc(d.concepto),fecha:fechaCorta(d.fecha),vence:d.vence?fechaCorta(d.vence)+(p>0&&d.vence<h?' (vencida)':''):'—',monto:$$(d.monto),abon:$$(pagado(d)),saldo:p>0?$$(p):'Pagado',bs:p>0?pbs(p):''},'pr-d');})];
+    }
+    Object.assign(m,{cli:esc(x.c.nombre),tel:esc(x.c.tel||''),cat:esc(CAT[x.c.cat]||''),n:x.ds.filter(d=>saldoDeuda(d)>0).length,desde:x.antigua?fechaCorta(x.antigua):'—'});
+    return [prR(m)];
+  };
+  const rows=[]; let total=0;
+  if(grupo){
+    for(const k of Object.keys(CAT)){
+      const g=items.filter(x=>x.c.cat===k); if(!g.length) continue;
+      const sub=g.reduce((a,x)=>a+x.s,0); total+=sub;
+      rows.push({h:`${esc(CAT[k])} · ${g.length} cliente(s)`});
+      g.forEach(x=>rows.push(...fila(x)));
+      rows.push(prR({cli:'Subtotal '+esc(CAT[k]),saldo:$$(sub),bs:pbs(sub)},'pr-sub'));
+    }
+  }else items.forEach(x=>{total+=x.s;rows.push(...fila(x));});
+  rows.push(prR({cli:'TOTAL A COBRAR',saldo:$$(total),bs:pbs(total)},'pr-tot'));
+  const f=[`Categorías: ${sel.length===Object.keys(CAT).length?'todas':sel.map(k=>CAT[k]).join(', ')}`];
+  if(soloVenc) f.push('Solo cuentas vencidas'); else if(!soloDeuda) f.push('Incluye clientes al día');
+  if(bs&&TASA) f.push(`Tasa BCV: Bs ${TASA.usd.toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:4})}`);
+  return {titulo:'Clientes que deben',filtros:f,html:prTable(cols,rows),vacio:!items.length,resumen:`${items.length} cliente(s) · Total ${$$(total)}`};
+}
+
+function prVentas(){
+  const d=$('#pv-desde').value,hh=$('#pv-hasta').value,tipo=$('#pv-tipo').value,sp=$('#pv-pend').checked,an=$('#pv-anul').checked,it=$('#pv-items').checked;
+  const list=DB.ventas.filter(v=>enRango(v.fecha,d,hh)&&(tipo==='todas'||v.tipo===tipo)&&(an||!v.anulada)&&(!sp||(Number(v.pendiente)>0&&!v.anulada))).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
+  const cols=[{k:'fecha',t:'Fecha'},{k:'cli',t:'Cliente'},it?{k:'det',t:'Productos'}:null,{k:'tipo',t:'Tipo'},{k:'total',t:'Total',a:'r'},{k:'pag',t:'Pagado',a:'r'},{k:'pen',t:'Pendiente',a:'r'}].filter(Boolean);
+  const act=list.filter(v=>!v.anulada),T=act.reduce((a,v)=>a+Number(v.total||0),0),P=act.reduce((a,v)=>a+Number(v.pagado||0),0),N=act.reduce((a,v)=>a+Number(v.pendiente||0),0);
+  const rows=list.map(v=>prR({fecha:fechaCorta(v.fecha),cli:esc(v.cliente||'Venta mostrador'),det:esc(v.producto||(v.items||[]).map(x=>`${x.cantidad}× ${x.nombre}`).join(', ')),tipo:(v.tipo==='contado'?'Contado':'Crédito')+(v.anulada?' · ANULADA':''),total:$$(v.total),pag:$$(v.pagado),pen:Number(v.pendiente)>0?$$(v.pendiente):'—'},v.anulada?'pr-anul':''));
+  rows.push(prR({fecha:'TOTAL',total:$$(T),pag:$$(P),pen:$$(N)},'pr-tot'));
+  const f=[rangoTxt(d,hh)]; if(tipo!=='todas') f.push(tipo==='contado'?'Solo contado':'Solo a crédito'); if(sp) f.push('Solo con saldo pendiente'); if(an) f.push('Incluye anuladas (no suman)');
+  return {titulo:'Ventas',filtros:f,html:prTable(cols,rows),vacio:!list.length,resumen:`${act.length} venta(s) · Vendido ${$$(T)} · Pendiente ${$$(N)}`};
+}
+
+function prInventario(){
+  const sel=Object.keys(INV_CAT).filter(k=>$('#pi-'+k)?.checked);
+  if(!sel.length) return {error:'Marca al menos una categoría'};
+  const bajo=$('#pi-bajo').checked,sc=$('#pi-costo').checked,sp=$('#pi-precio').checked,sv=$('#pi-valor').checked,cf=$('#pi-conteo').checked,grupo=$('#pi-grupo').checked;
+  const items=DB.inventario.filter(p=>sel.includes(p.cat)&&(!bajo||Number(p.stock)<=Number(p.minimo??2))).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const cols=[{k:'nom',t:'Producto'},{k:'uni',t:'Unidad'},{k:'stock',t:'Stock',a:'c'},{k:'min',t:'Mínimo',a:'c'},sc?{k:'costo',t:'Costo',a:'r'}:null,sp?{k:'precio',t:'Precio',a:'r'}:null,sv?{k:'valor',t:'Valor a costo',a:'r'}:null,cf?{k:'conteo',t:'Conteo físico'}:null].filter(Boolean);
+  const fila=p=>{const b=Number(p.stock)<=Number(p.minimo??2);return prR({nom:esc(p.nombre)+(grupo?'':` <span class="pr-mut">(${esc(INV_CAT[p.cat]||'')})</span>`),uni:esc(p.unidad||''),stock:p.stock+(b?' *':''),min:p.minimo??2,costo:$$(p.costo),precio:$$(p.precio),valor:$$(p.stock*p.costo),conteo:'<div class="pr-blank">&nbsp;</div>'},b?'pr-low':'');};
+  const rows=[]; let uni=0,val=0;
+  if(grupo){
+    for(const k of Object.keys(INV_CAT)){
+      const g=items.filter(p=>p.cat===k); if(!g.length) continue;
+      const u=g.reduce((a,p)=>a+Number(p.stock||0),0),v=g.reduce((a,p)=>a+p.stock*p.costo,0); uni+=u; val+=v;
+      rows.push({h:`${esc(INV_CAT[k])} · ${g.length} producto(s)`}); g.forEach(p=>rows.push(fila(p)));
+      rows.push(prR({nom:'Subtotal '+esc(INV_CAT[k]),stock:u,valor:$$(v)},'pr-sub'));
+    }
+  }else items.forEach(p=>{uni+=Number(p.stock||0);val+=p.stock*p.costo;rows.push(fila(p));});
+  rows.push(prR({nom:'TOTAL',stock:uni,valor:$$(val)},'pr-tot'));
+  const f=[`Categorías: ${sel.length===Object.keys(INV_CAT).length?'todas':sel.map(k=>INV_CAT[k]).join(', ')}`]; if(bajo) f.push('Solo stock bajo');
+  return {titulo:'Inventario',filtros:f,html:prTable(cols,rows),nota:'* Stock en el mínimo o por debajo.',vacio:!items.length,resumen:`${items.length} producto(s) · ${uni} unidades · Valor a costo ${$$(val)}`};
+}
+
+function prGastos(){
+  const d=$('#pg-desde').value,hh=$('#pg-hasta').value,grupo=$('#pg-grupo').checked,sel=[...document.querySelectorAll('.pg-cat:checked')].map(i=>i.value);
+  if(!sel.length) return {error:'Marca al menos una categoría'};
+  const list=DB.gastos.filter(g=>enRango(g.fecha,d,hh)&&sel.includes(g.cat)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const cols=[{k:'fecha',t:'Fecha'},{k:'desc',t:'Descripción'},{k:'cat',t:'Categoría'},{k:'met',t:'Forma de pago'},{k:'monto',t:'Monto',a:'r'}];
+  const fila=g=>prR({fecha:fechaCorta(g.fecha),desc:esc(g.descripcion),cat:esc(g.cat||''),met:esc(g.metodo||''),monto:$$(g.monto)});
+  const rows=[]; const total=list.reduce((a,g)=>a+g.monto,0);
+  if(grupo){[...new Set(list.map(g=>g.cat))].forEach(c=>{const g=list.filter(x=>x.cat===c);rows.push({h:`${esc(c||'Sin categoría')} · ${g.length} gasto(s)`});g.forEach(x=>rows.push(fila(x)));rows.push(prR({desc:'Subtotal '+esc(c||''),monto:$$(g.reduce((a,x)=>a+x.monto,0))},'pr-sub'));});}
+  else list.forEach(g=>rows.push(fila(g)));
+  rows.push(prR({fecha:'TOTAL',monto:$$(total)},'pr-tot'));
+  return {titulo:'Gastos',filtros:[rangoTxt(d,hh)],html:prTable(cols,rows),vacio:!list.length,resumen:`${list.length} gasto(s) · Total ${$$(total)}`};
+}
+
+function prCaja(){
+  const d=$('#pk-desde').value,hh=$('#pk-hasta').value,t=$('#pk-tipo').value,ent=x=>x.tipo==='ingreso'||x.tipo==='entrada';
+  const list=DB.movimientosCaja.filter(x=>enRango(x.fecha,d,hh)&&(t==='todos'||(t==='ingreso'?ent(x):x.tipo==='egreso'))).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const cols=[{k:'fecha',t:'Fecha'},{k:'desc',t:'Descripción'},{k:'orig',t:'Método / origen'},{k:'ent',t:'Entrada',a:'r'},{k:'sal',t:'Salida',a:'r'}];
+  const E=list.filter(ent).reduce((a,x)=>a+Number(x.monto||0),0),S=list.filter(x=>x.tipo==='egreso').reduce((a,x)=>a+Number(x.monto||0),0);
+  const rows=list.map(x=>prR({fecha:fechaCorta(x.fecha),desc:esc(x.descripcion),orig:esc(x.metodo||x.origen||''),ent:ent(x)?$$(x.monto):'',sal:x.tipo==='egreso'?$$(x.monto):''}));
+  rows.push(prR({fecha:'TOTALES',ent:$$(E),sal:$$(S)},'pr-tot'));
+  rows.push(prR({desc:'Balance neto',sal:$$(E-S)},'pr-sub'));
+  return {titulo:'Caja · movimientos',filtros:[rangoTxt(d,hh)],html:prTable(cols,rows),vacio:!list.length,resumen:`${list.length} movimiento(s) · Entradas ${$$(E)} · Salidas ${$$(S)} · Balance ${$$(E-S)}`};
+}
+
+const PRGEN={cobros:prCobros,ventas:prVentas,inventario:prInventario,gastos:prGastos,caja:prCaja};
+function prActualizar(){const el=$('#pr-resumen');if(!el)return;try{const g=PRGEN[PR.tipo]();el.textContent=g.error||g.resumen;}catch(e){el.textContent='';}}
+function prImprimir(){
+  const g=PRGEN[PR.tipo](); if(g.error) return toast(g.error); if(g.vacio) return toast('No hay datos con esas opciones');
+  $('#print-style').textContent=`@page{size:letter ${$('#pr-orient').value};margin:12mm}`;
+  const hora=new Date().toLocaleTimeString('es-VE',{hour:'2-digit',minute:'2-digit'});
+  $('#print-area').innerHTML=`<header class="pr-head"><div><h1>${esc(g.titulo)}</h1><div class="pr-mut">${esc(DB.ajustes.nombre||'Negocio')}</div></div><div class="pr-mut r">Impreso el ${fechaCorta(hoy())} · ${hora}</div></header>
+    <div class="pr-filtros">${g.filtros.map(esc).join(' &nbsp;·&nbsp; ')}</div>${g.html}${g.nota?`<div class="pr-nota">${esc(g.nota)}</div>`:''}`;
+  setTimeout(()=>window.print(),150);
+}
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LISTO&&$('#modal').style.display==='flex')cerrar();});
 iniciar();
